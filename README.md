@@ -1,0 +1,232 @@
+# Billets numériques — Mariage civil d'Alida & Arnaud
+
+Application web mobile-first de billets pour le **mariage civil du vendredi 25 décembre 2026, salle Le Kevazingo (Akanda)**.
+
+Le parcours :
+
+1. Les invités reçoivent un lien sur WhatsApp.
+2. Ils découvrent l'invitation (compte à rebours, carte, itinéraire, dress code).
+3. Ils s'inscrivent (place unique ou deux places).
+4. Ils obtiennent un billet avec QR code.
+
+Le jour J, les hôtesses scannent les QR codes. Les mariés suivent tout depuis un tableau de bord.
+
+| Page | Pour qui | Contenu |
+|---|---|---|
+| `/` | Invités | Invitation, compte à rebours, lieu + itinéraire, dress code, agenda, inscription |
+| `/billet/<jeton>` | Invités | Billet + QR code, téléchargement PNG, partage WhatsApp |
+| `/retrouver` | Invités | Retrouver son billet avec son numéro |
+| `/scan` | Hôtesses (PIN) | Scanner caméra, arrivées partielles, recherche manuelle, mode hors ligne |
+| `/admin` | Mariés (PIN) | Statistiques, liste des invités, messages, réglages, export CSV |
+
+**Stack** : React, Vite, TypeScript et Tailwind CSS. La base est **Neon** (Postgres). L'API est une fonction serverless **Vercel** (`/api/rpc`).
+
+---
+
+## 1. Démarrer en local
+
+Prérequis : Node.js 20 ou plus récent.
+
+```bash
+npm install
+npm run dev:demo   # base de DÉMO en mémoire (aucune donnée réelle touchée)
+# ou
+npm run dev        # utilise la vraie base Neon définie dans .env.local
+```
+
+Ouvrez ensuite http://localhost:5173. En mode démo, le PIN hôtesses est **111111** et le PIN admin **999999**. Quelques invités fictifs sont déjà créés.
+
+> Le nom du dossier contient un « & ». Sous Windows, cela casse les raccourcis `npx`. Les scripts `npm run …` sont prévus pour fonctionner malgré tout.
+
+Autres commandes :
+
+| Commande | Rôle |
+|---|---|
+| `npm run build` | Vérification TypeScript + build de production |
+| `npm run test:db` | 68 tests automatiques de la base (sécurité, capacité, scans…) |
+| `npm run db:migrate` | Applique les migrations SQL sur Neon |
+| `npm run db:pins -- 123456 654321` | Définit le PIN hôtesses puis le PIN admin |
+
+---
+
+## 2. Personnaliser l'invitation : `src/config/wedding.ts`
+
+**Tout ce qui est modifiable est dans ce seul fichier :**
+
+- les noms des mariés ;
+- la date et l'heure ;
+- le lieu et ses coordonnées GPS ;
+- le dress code (couleurs et texte) ;
+- les textes du faire-part ;
+- les couleurs du thème.
+
+⚠️ Plusieurs valeurs sont **provisoires** et marquées « À CONFIRMER » dans le fichier :
+
+| Valeur | Provisoire | Où |
+|---|---|---|
+| Heure de la cérémonie | **15h00** | `event.startISO` |
+| Coordonnées GPS de la salle | aucune : recherche « Salle Le Kevazingo, Akanda » | `venue.latitude` / `venue.longitude` |
+| Couleurs du dress code | Bleu roi, or, jaune (reprises du faire-part) | `dressCode.colors` |
+| Date limite d'inscription | 20/12/2026 à 23h59 | réglable dans `/admin` > Réglages |
+
+**Coordonnées GPS précises.** Dans Google Maps, faites un appui long sur la salle, puis copiez les chiffres « lat, lng ». Collez-les dans `latitude` et `longitude`. La carte et le bouton « Itinéraire » les utiliseront automatiquement.
+
+**Capacité.** Elle est fixée à **300 personnes**, avec **1 ou 2 places par billet**. Ces valeurs sont stockées dans la base et se modifient depuis `/admin` > Réglages. Ce sont elles qui font foi.
+
+### Remplacer le visuel
+
+Les images sont dans `public/design/` :
+
+La charte graphique reprend le **« save the date »** : cadre doré, fleurs bleues et jaunes, prénoms en calligraphie, photo des mariés. Le faire-part est recomposé en HTML pour rester net et lisible sur téléphone.
+
+| Fichier | Usage |
+|---|---|
+| `couple.webp` | Photo des futurs mariés (invitation + billet) |
+| `logo.webp` | Monogramme A & A |
+| `rings.webp` | Alliances (fond transparent) |
+| `flowers-top.webp` / `flowers-bottom.webp` | Fleurs des coins du cadre (fond transparent) |
+| `og.jpg` | Aperçu WhatsApp, 1200 × 630 px : photo, prénoms, « Mariage civil 25.12.2026 » |
+
+Les visuels sources (save the date et faire-part d'origine) sont rangés dans `design-src/`. Ce dossier n'est pas publié en ligne.
+
+Seule la **cérémonie civile** est présentée : les informations du coutumier (23.12, Nkoltang) ont été volontairement retirées. Les textes du faire-part et les **contacts des mariés** (numéros cliquables) se modifient dans `wedding.ts` > `texts` et `contacts`.
+
+Pour changer la photo, remplacez `couple.webp` en gardant le même nom. Prenez une image d'environ 800 px de large, sur fond blanc ou clair, de moins de 200 Ko.
+
+---
+
+## 3. Base de données Neon
+
+### Sécurité
+
+- Le navigateur **ne parle jamais directement à la base**. Il appelle `POST /api/rpc/<fonction>` ([api/rpc/[fn].ts](api/rpc/[fn].ts)).
+- Cette API n'accepte qu'une **liste blanche de fonctions**, avec des arguments typés ([api/_lib/rpc.ts](api/_lib/rpc.ts)).
+- La chaîne de connexion `DATABASE_URL` reste côté serveur.
+- Toute la logique est dans des **fonctions SQL** ([db/migrations](db/migrations)) :
+  - capacité et unicité du téléphone vérifiées **dans la transaction** ;
+  - PIN hachés en bcrypt (pgcrypto) ;
+  - sessions à durée limitée ;
+  - validation d'entrée **atomique** (deux hôtesses ne peuvent pas faire entrer plus de personnes que prévu) ;
+  - limitation anti-abus.
+- RLS est activée sur toutes les tables, et tous les droits sont retirés aux rôles `anon` et `authenticated`.
+- Le QR code ne contient que l'URL `/billet/<jeton>`. Le jeton fait 192 bits d'aléatoire, et le nom n'y figure jamais.
+
+### Mise en place (déjà faite sur votre base)
+
+1. Mettez la chaîne de connexion Neon dans `.env.local` (`DATABASE_URL=…`, voir `.env.example`).
+2. Appliquez les migrations : `npm run db:migrate`.
+3. **Définissez les PIN** (6 à 12 chiffres, différents) : `npm run db:pins -- <PIN_HOTESSES> <PIN_ADMIN>`. Pour en changer un seul : `npm run db:pins -- --hostess 123456`. Changer un PIN déconnecte les appareils concernés.
+
+> 🔐 **Important** : le mot de passe de la base a circulé en clair (dans une conversation). Réinitialisez-le dans Neon, puis mettez à jour `.env.local` et la variable `DATABASE_URL` sur Vercel. Le chemin dans Neon : Branches > main > Roles > `neondb_owner` > Reset password.
+
+---
+
+## 4. Déployer sur Vercel
+
+1. Poussez le projet sur GitHub, puis importez-le dans Vercel. Le framework **Vite** est détecté automatiquement.
+2. Dans **Settings > Environment Variables**, ajoutez :
+
+   | Variable | Valeur |
+   |---|---|
+   | `DATABASE_URL` | La chaîne de connexion Neon (avec `-pooler` et `sslmode=require`) |
+   | `VITE_SITE_URL` | L'URL finale, ex. `https://alida-arnaud.vercel.app` (sans `/` final) |
+
+3. Déployez. HTTPS est fourni par Vercel, ce qui est **indispensable pour la caméra du scanner**.
+4. Vérifiez sur l'URL de production :
+   - la page s'affiche ;
+   - une inscription de test fonctionne (supprimez-la ensuite dans `/admin`) ;
+   - `/scan` accepte le PIN.
+5. **Testez l'aperçu WhatsApp** : envoyez-vous le lien. L'image `og.jpg` et le titre doivent apparaître. Si l'aperçu est vide, vérifiez `VITE_SITE_URL`, puis redéployez.
+
+Les fichiers [vercel.json](vercel.json) gèrent :
+
+- les routes de l'application ;
+- le cache longue durée des fichiers JS et CSS ;
+- l'autorisation de la caméra.
+
+---
+
+## 5. Le jour J : guide des hôtesses
+
+**Avant la soirée (la veille ou une heure avant)**
+
+1. Ouvrez `https://<site>/scan` dans **Chrome (Android)** ou **Safari (iPhone)**. N'utilisez pas le navigateur intégré à WhatsApp.
+2. Saisissez le **PIN hôtesses**. La session reste ouverte toute la soirée, pendant 18 h.
+3. Touchez **« Démarrer le scanner »** et autorisez la caméra.
+4. Restez quelques secondes connecté à internet : la liste des billets se télécharge dans le téléphone, ce qui permet de scanner même sans réseau.
+5. Chargez le téléphone à 100 % et prévoyez une batterie externe. L'écran reste allumé pendant le scan.
+
+**À l'entrée**
+
+1. Visez le QR code de l'invité. Un bip et une vibration confirment la lecture.
+2. Lisez l'écran :
+   - 🟢 **BILLET VALIDE** : nom et nombre de personnes. Si 2 places, choisissez **combien entrent maintenant** (1 ou 2), puis **« Valider l'entrée »**.
+   - 🟠 **DÉJÀ SCANNÉ** : le billet a déjà servi. L'écran montre combien sont entrés et à quelle heure. S'il reste une place, par exemple pour un conjoint arrivé plus tard, vous pouvez la valider.
+   - 🔴 **BILLET INVALIDE** : le QR code n'est pas un billet de ce mariage. Orientez la personne vers les mariés ou un responsable.
+3. Pas de QR code (téléphone déchargé, écran cassé) ? Touchez **« Recherche manuelle »**, tapez le nom ou 4 chiffres du téléphone, puis touchez l'invité.
+
+**Réseau**
+
+- Le badge en haut indique **En ligne** ou **Hors ligne**.
+- Hors ligne, les scans sont vérifiés sur la liste du téléphone et les entrées sont **mises en attente** (« X en attente de synchro »). Elles sont envoyées automatiquement au retour du réseau.
+- Plusieurs hôtesses peuvent scanner en même temps. En ligne, une même place ne peut jamais être validée deux fois.
+
+Les compteurs « entrés / réservés » sont affichés en haut de l'écran du scanner.
+
+---
+
+## 6. Tableau de bord des mariés (`/admin`)
+
+- **Statistiques** : inscriptions (uniques / doubles), places réservées, capacité restante, personnes arrivées. Rafraîchissement toutes les 30 s.
+- **Invités** : recherche, tri, ajout manuel (même inscriptions fermées), modification (places, entrées), suppression. On peut aussi ouvrir le billet d'un invité pour le lui renvoyer.
+- **Messages** : les mots laissés par les invités.
+- **Réglages** : ouvrir / fermer les inscriptions, capacité, places max par billet, date limite.
+- **Export CSV** : compatible Excel (accents et séparateur `;`), avec le lien du billet de chaque invité.
+
+---
+
+## 7. Checklist de test
+
+✅ = vérifié automatiquement (tests SQL `npm run test:db` ou navigateur à 360 px sur la base de démo). 📱 = **à faire sur de vrais téléphones** après le déploiement.
+
+| Test | Résultat |
+|---|---|
+| Inscription (1 et 2 places) → redirection vers le billet, jeton mémorisé | ✅ |
+| Doublon de téléphone, même écrit autrement (`074…` / `+241 74…`) → « Retrouver mon billet » | ✅ |
+| Capacité atteinte (globale, ou « il ne reste qu'1 place ») | ✅ |
+| Inscriptions fermées / date limite dépassée | ✅ |
+| Honeypot anti-robot, limitation des envois, téléphone invalide | ✅ |
+| Retrouver son billet par téléphone (trouvé / non trouvé) | ✅ |
+| Billet : QR code, téléchargement PNG haute résolution (≈ 940 × 2140 px) | ✅ (Chrome) |
+| Téléchargement du billet sur **Android** et **iPhone** (aperçu + appui long / partage) | 📱 |
+| Scan valide / double scan / billet invalide | ✅ (via recherche manuelle et tests SQL) |
+| Scan réel par la **caméra arrière** (Android + iPhone) | 📱 |
+| Arrivée partielle (1 sur 2, puis la 2ᵉ plus tard) | ✅ |
+| Recherche manuelle par nom et par téléphone | ✅ |
+| Deux scanners en simultané sur le même billet → une seule entrée | ✅ |
+| Mode hors ligne : validation en file d'attente, puis synchro au retour du réseau | ✅ |
+| PIN incorrect, PIN hôtesse refusé sur `/admin`, force brute bloquée | ✅ |
+| Admin : fermeture, capacité, modification, suppression, export CSV | ✅ |
+| Aucune table lisible directement, fonctions internes inaccessibles | ✅ |
+| Base Neon réelle : statut, inscription, doublon, billet, refus sans session | ✅ (puis données de test supprimées) |
+| Aperçu WhatsApp du lien (Open Graph) | 📱 après déploiement |
+| Parcours complet sur la vraie URL Vercel (HTTPS) | 📱 après déploiement |
+
+---
+
+## 8. Structure du code
+
+```
+api/                    Fonction serverless Vercel (passerelle RPC → Neon)
+db/migrations/          Schéma, sécurité et fonctions SQL
+db/set-pins.sql         Alternative SQL pour définir les PIN
+scripts/                migrate, set-pins, base de démo (PGlite), tests SQL
+public/design/          Visuels
+src/config/wedding.ts   ← la configuration du mariage
+src/lib/                API, téléphone (+241), agenda .ics, cartes, CSV, dates
+src/features/invitation Page d'accueil (faire-part, compte à rebours, lieu, dress code)
+src/features/rsvp       Inscription, retrouver son billet
+src/features/ticket     Billet + export PNG
+src/features/scan       Scanner, résultats, recherche, mode hors ligne (IndexedDB)
+src/features/admin      Tableau de bord
+```

@@ -1,0 +1,178 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Valeurs par défaut (remplacées au démarrage par src/config/wedding.ts > theme) */
+:root {
+  --c-night: 14 31 94;
+  --c-primary: 30 63 158;
+  --c-accent: 184 147 58;
+  --c-soft: 242 201 76;
+  --c-cream: 255 252 245;
+  --c-ink: 26 33 64;
+  /* Or « feuille » : dégradé métallique utilisé pour le texte et les boutons */
+  --foil: linear-gradient(100deg, #8a6420 0%, #d4b062 20%, #f6e7b0 38%, #c39a45 56%, #ecd28c 74%, #9a7428 100%);
+  color-scheme: light;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-cream font-sans text-ink antialiased;
+    min-height: 100dvh;
+  }
+  :focus-visible {
+    @apply outline outline-[3px] outline-offset-2 outline-soft;
+  }
+  /* Cormorant : chiffres alignés (les chiffres « elzéviriens » font bancal dans les dates) */
+  .font-serif,
+  .font-display {
+    font-variant-numeric: lining-nums;
+  }
+}
+
+@layer components {
+  .container-page {
+    @apply mx-auto w-full max-w-lg px-4;
+  }
+
+  /* Fond velours bleu nuit, éclairé par le haut */
+  .velvet {
+    background-color: rgb(var(--c-night));
+    background-image:
+      radial-gradient(120% 60% at 50% 0%, rgb(43 82 184 / 0.85) 0%, transparent 70%),
+      radial-gradient(90% 50% at 50% 100%, rgb(8 18 58 / 0.9) 0%, transparent 70%);
+    @apply text-cream;
+  }
+  /* Papier ivoire */
+  .paper {
+    @apply bg-cream text-ink;
+  }
+
+  /* Texte or feuille */
+  .foil {
+    background-image: var(--foil);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  /* Filet or */
+  .gold-rule {
+    background-image: var(--foil);
+  }
+
+  /* Titre de section : serif italique, pas de majuscules */
+  .section-title {
+    @apply text-center font-serif text-[34px] font-medium italic leading-tight text-primary xs:text-[38px];
+  }
+  /* Ancien style de carte (écrans billet / PIN / admin) */
+  .card {
+    @apply rounded-3xl border border-accent/40 bg-white p-5 shadow-[0_18px_40px_-24px_rgba(14,31,94,0.45)] xs:p-6;
+  }
+
+  .btn {
+    @apply inline-flex min-h-[54px] w-full items-center justify-center gap-2 rounded-full px-6 font-sans text-base font-semibold transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  /* Bouton or feuille, texte encre (contraste élevé) */
+  .btn-gold {
+    @apply btn text-ink shadow-[0_10px_24px_-10px_rgba(184,147,58,0.9)];
+    background-image: var(--foil);
+    background-size: 160% 100%;
+    background-position: 0% 50%;
+    transition:
+      background-position 0.5s ease,
+      transform 0.15s;
+  }
+  .btn-gold:hover {
+    background-position: 100% 50%;
+  }
+  .btn-primary {
+    @apply btn bg-primary text-white shadow-[0_10px_24px_-12px_rgba(30,63,158,0.8)] hover:bg-primary/90;
+  }
+  .btn-outline {
+    @apply btn border border-accent bg-transparent text-primary hover:bg-accent/10;
+  }
+  .btn-ghost {
+    @apply btn min-h-[44px] text-primary underline-offset-4 hover:underline;
+  }
+
+  .label {
+    @apply mb-1.5 block font-sans text-[15px] font-semibold text-ink;
+  }
+  .input {
+    @apply block min-h-[54px] w-full rounded-xl border border-ink/20 bg-white px-4 font-sans text-base text-ink placeholder:text-ink/40 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30;
+  }
+  .alert {
+    @apply rounded-xl border px-4 py-3 font-sans text-[15px] leading-snug;
+  }
+  .alert-error {
+    @apply alert border-red-300 bg-red-50 text-red-800;
+  }
+  .alert-info {
+    @apply alert border-accent/40 bg-accent/5 text-ink;
+  }
+  .alert-success {
+    @apply alert border-emerald-300 bg-emerald-50 text-emerald-900;
+  }
+}
+
+/* Champ « honeypot » : invisible pour les humains, rempli par les robots */
+.hp-field {
+  position: absolute !important;
+  left: -10000px !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+/* Une seule animation orchestrée, à l'ouverture de l'invitation */
+@media (prefers-reduced-motion: no-preference) {
+  .reveal-arch {
+    animation: reveal-arch 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .reveal-names {
+    animation: reveal-names 0.9s 0.55s ease-out both;
+  }
+  @keyframes reveal-arch {
+    from {
+      opacity: 0;
+      transform: translateY(18px) scale(0.97);
+      clip-path: inset(100% 0 0 0 round 999px 999px 0 0);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+      clip-path: inset(0 0 0 0 round 999px 999px 0 0);
+    }
+  }
+  @keyframes reveal-names {
+    from {
+      opacity: 0;
+      letter-spacing: 0.08em;
+    }
+    to {
+      opacity: 1;
+      letter-spacing: 0;
+    }
+  }
+  .pop {
+    animation: pop 0.25s ease-out both;
+  }
+  @keyframes pop {
+    from {
+      opacity: 0;
+      transform: scale(0.96);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  /* compat : ancien nom utilisé ailleurs */
+  .fade-up {
+    animation: pop 0.4s ease-out both;
+  }
+}

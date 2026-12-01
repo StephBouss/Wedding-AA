@@ -1,0 +1,191 @@
+import { useEffect, useRef, useState } from 'react';
+import { Link, useLocation, useParams } from 'react-router-dom';
+import { toPng } from 'html-to-image';
+import { wedding } from '@/config/wedding';
+import { api, errorMessage, type Ticket } from '@/lib/api';
+import { KEYS, storage } from '@/lib/storage';
+import { ticketUrl } from '@/lib/event';
+import { mapsDirectionsUrl } from '@/lib/maps';
+import { Spinner } from '@/components/Spinner';
+import { Icon } from '@/components/Icon';
+import { Countdown } from '../invitation/Countdown';
+import { TicketCard } from './TicketCard';
+
+const isIOS = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+const slug = (s: string) =>
+  s
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+
+export default function TicketPage() {
+  const { token = '' } = useParams();
+  const location = useLocation();
+  const fresh = (location.state as { fresh?: boolean } | null)?.fresh;
+
+  const [ticket, setTicket] = useState<Ticket | null>(null);
+  const [state, setState] = useState<'loading' | 'ok' | 'notfound' | 'error'>('loading');
+  const [error, setError] = useState('');
+  const [image, setImage] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
+  const cardRef = useRef<HTMLDivElement>(null);
+
+  const load = () => {
+    setState('loading');
+    api
+      .getTicket(token)
+      .then((t) => {
+        if (!t) {
+          setState('notfound');
+          if (storage.get(KEYS.ticket) === token) storage.remove(KEYS.ticket);
+          return;
+        }
+        setTicket(t);
+        setState('ok');
+        storage.set(KEYS.ticket, token); // l'invité retrouvera son billet en rouvrant le lien
+      })
+      .catch((e) => {
+        setError(errorMessage(e));
+        setState('error');
+      });
+  };
+  useEffect(load, [token]);
+
+  async function download() {
+    if (!cardRef.current || !ticket) return;
+    setExporting(true);
+    try {
+      await document.fonts?.ready;
+      const opts = { pixelRatio: 3, cacheBust: true, backgroundColor: wedding.theme.night };
+      // Safari n'intègre pas toujours les images au premier passage : on génère deux fois
+      if (isIOS()) await toPng(cardRef.current, opts);
+      const png = await toPng(cardRef.current, opts);
+      setImage(png);
+
+      if (!isIOS()) {
+        const a = document.createElement('a');
+        a.href = png;
+        a.download = `billet-${slug(wedding.couple.shortNames)}-${slug(ticket.full_name)}.png`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      }
+    } catch (e) {
+      console.error(e);
+      alert('Impossible de créer l’image. Faites une capture d’écran de votre billet.');
+    } finally {
+      setExporting(false);
+    }
+  }
+
+  async function shareImage() {
+    if (!image || !ticket) return;
+    try {
+      const blob = await (await fetch(image)).blob();
+      const file = new File([blob], `billet-${slug(ticket.full_name)}.png`, { type: 'image/png' });
+      if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], title: 'Mon billet' });
+    } catch {
+      /* partage annulé */
+    }
+  }
+
+  const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(
+    `Mon billet pour le mariage d'${wedding.couple.shortNames} 💍\n${ticketUrl(token)}`,
+  )}`;
+
+  if (state === 'loading') return <Spinner full label="Chargement du billet…" />;
+
+  if (state !== 'ok' || !ticket) {
+    return (
+      <main className="container-page flex min-h-dvh flex-col items-center justify-center gap-5 text-center">
+        <p className="font-display text-xl font-bold text-accent">{state === 'notfound' ? 'Billet introuvable' : 'Oups…'}</p>
+        <p className="text-ink/80">
+          {state === 'notfound' ? 'Ce lien ne correspond à aucun billet. Vérifiez le lien ou retrouvez votre billet avec votre numéro.' : error}
+        </p>
+        {state === 'error' && (
+          <button className="btn-primary max-w-xs" onClick={load}>
+            Réessayer
+          </button>
+        )}
+        <Link to="/retrouver" className="btn-outline max-w-xs">
+          Retrouver mon billet
+        </Link>
+        <Link to="/" className="btn-ghost">
+          Voir l'invitation
+        </Link>
+      </main>
+    );
+  }
+
+  const used = ticket.checked_in_count >= ticket.party_size;
+
+  return (
+    <main className="velvet min-h-dvh"><div className="container-page flex flex-col gap-4 py-6 pb-[calc(2rem+env(safe-area-inset-bottom))]">
+      {fresh && (
+        <p className="alert-success pop text-center" role="status">
+          🎉 Inscription confirmée ! Voici votre billet. Téléchargez-le pour le garder.
+        </p>
+      )}
+      {used && <p className="alert-info text-center">Ce billet a déjà été utilisé à l'entrée. Bonne fête !</p>}
+
+      <div className="mx-auto w-full max-w-[400px]">
+        <TicketCard ref={cardRef} token={token} ticket={ticket} />
+      </div>
+
+      <div className="mx-auto flex w-full max-w-[400px] flex-col gap-3">
+        <button className="btn-gold text-lg" onClick={download} disabled={exporting}>
+          <Icon name="download" className="h-6 w-6" />
+          {exporting ? 'Création de l’image…' : 'Télécharger mon billet'}
+        </button>
+        <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="btn bg-[#1F8F4E] text-white shadow-lg hover:bg-[#1a7a43]">
+          <Icon name="whatsapp" className="h-6 w-6" />
+          Partager sur WhatsApp
+        </a>
+        <a href={mapsDirectionsUrl()} target="_blank" rel="noopener noreferrer" className="btn border border-accent/70 text-cream hover:bg-white/5">
+          <Icon name="route" />
+          Itinéraire vers la salle
+        </a>
+
+        <div className="mt-4 border-y border-accent/40 py-5">
+          <p className="mb-4 text-center font-serif text-[20px] italic text-cream/85">Le grand jour dans</p>
+          <Countdown compact tone="velvet" />
+        </div>
+
+        <Link to="/" className="btn min-h-[44px] text-cream/80 underline-offset-4 hover:underline">
+          ← Voir l'invitation
+        </Link>
+      </div>
+
+      {/* Aperçu de l'image : appui long pour l'enregistrer (fiable sur iPhone et dans WhatsApp) */}
+      {image && (
+        <div
+          className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-ink/85 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Image du billet"
+        >
+          <img src={image} alt="Votre billet" className="max-h-[68dvh] w-auto max-w-full rounded-2xl shadow-2xl" />
+          <p className="max-w-sm text-center text-[15px] font-medium text-white">
+            {isIOS()
+              ? 'Appuyez longuement sur l’image puis choisissez « Enregistrer dans Photos ».'
+              : 'L’image a été téléchargée. Sinon, appuyez longuement dessus pour l’enregistrer.'}
+          </p>
+          <div className="flex w-full max-w-sm flex-col gap-2">
+            {'canShare' in navigator && (
+              <button className="btn-gold" onClick={shareImage}>
+                Enregistrer / partager l'image
+              </button>
+            )}
+            <button className="btn bg-white text-ink" onClick={() => setImage(null)}>
+              Fermer
+            </button>
+          </div>
+        </div>
+      )}
+      </div>
+    </main>
+  );
+}
