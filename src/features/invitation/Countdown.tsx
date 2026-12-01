@@ -22,7 +22,7 @@ export function Countdown({ tone = 'paper', compact = false }: { tone?: 'paper' 
   if (diff <= 0) {
     const ongoing = now < eventEnd.getTime();
     return (
-      <p className={`text-center font-script text-4xl ${onVelvet ? 'foil' : 'text-primary'}`} role="status">
+      <p className={`text-center font-script text-4xl ${onVelvet ? 'foil foil-script' : 'text-primary'}`} role="status">
         {ongoing ? 'C’est aujourd’hui !' : 'Merci d’avoir partagé ce jour avec nous'}
       </p>
     );
@@ -48,8 +48,10 @@ export function Countdown({ tone = 'paper', compact = false }: { tone?: 'paper' 
           className={`flex flex-col items-center ${i > 0 ? `border-l ${onVelvet ? 'border-accent/45' : 'border-accent/35'}` : ''}`}
           aria-hidden="true"
         >
+          {/* La clé change à chaque nouvelle valeur : le chiffre « tombe » en place */}
           <span
-            className={`font-engraved font-medium tabular-nums leading-none ${onVelvet ? 'foil' : 'text-primary'} ${
+            key={u.v}
+            className={`tick font-engraved font-medium tabular-nums leading-none ${onVelvet ? 'foil' : 'text-primary'} ${
               compact ? 'text-[28px]' : 'text-[34px] xs:text-[38px] md:text-[46px]'
             }`}
           >

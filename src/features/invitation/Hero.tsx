@@ -20,20 +20,22 @@ export function Hero({ savedToken }: { savedToken: string | null }) {
 
   return (
     <header className="velvet relative overflow-hidden">
-      <div className="mx-auto grid max-w-5xl items-center px-6 pb-16 pt-10 md:grid-cols-[1fr_1.05fr] md:gap-14 md:px-10 md:pb-24 md:pt-16">
+      <Sparkles />
+      <div className="relative mx-auto grid max-w-5xl items-center px-6 pb-16 pt-10 md:grid-cols-[1fr_1.05fr] md:gap-14 md:px-10 md:pb-24 md:pt-16">
         <ArchPhoto alt={`${couple.bride.firstName} et ${couple.groom.firstName}, les futurs mariés`} />
 
         <div className="mt-10 text-center md:mt-0">
-          <h1 className="reveal-names font-script leading-[0.95]">
-            <span className="foil block text-[64px] xs:text-[72px] md:text-[96px]">{first}</span>
-            <span className="foil block text-[38px] md:text-[48px]">&amp;</span>
-            <span className="foil block text-[64px] xs:text-[72px] md:text-[96px]">{second}</span>
+          {/* Chaque prénom s'écrit en or, puis un reflet passe dessus */}
+          <h1 className="font-script leading-[0.95]">
+            <span className="foil foil-shine foil-script reveal-name block text-[64px] [--d:0.7s] xs:text-[72px] md:text-[96px]">{first}</span>
+            <span className="foil foil-shine foil-script reveal-name block text-[38px] [--d:1.6s] md:text-[48px]">&amp;</span>
+            <span className="foil foil-shine foil-script reveal-name block text-[64px] [--d:1.9s] xs:text-[72px] md:text-[96px]">{second}</span>
           </h1>
 
-          <p className="mx-auto mt-5 max-w-[22rem] font-serif text-[20px] italic leading-snug text-cream/90 md:text-[22px]">{texts.announce}</p>
+          <p className="rise mx-auto mt-5 [--d:2.7s] max-w-[22rem] font-serif text-[20px] italic leading-snug text-cream/90 md:text-[22px]">{texts.announce}</p>
 
           {/* Date et programme de la journée */}
-          <div className="mx-auto mt-8 max-w-xs border-y border-accent/50 py-5">
+          <div className="rise mx-auto mt-8 max-w-xs border-y [--d:2.95s] border-accent/50 py-5">
             <p className="font-serif text-[19px] italic capitalize text-cream/80">{weekday}</p>
             <p className="font-engraved text-[27px] font-medium leading-tight tracking-wide text-cream xs:text-[30px] md:text-[34px]">{dayMonthYear}</p>
             <dl className="mx-auto mt-4 grid max-w-[17rem] grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-left">
@@ -50,11 +52,11 @@ export function Hero({ savedToken }: { savedToken: string | null }) {
             </dl>
           </div>
 
-          <div className="mx-auto mt-8 max-w-sm">
+          <div className="rise mx-auto mt-8 max-w-sm [--d:3.2s]">
             <Countdown tone="velvet" />
           </div>
 
-          <div className="mx-auto mt-10 flex max-w-xs flex-col gap-3">
+          <div className="rise mx-auto mt-10 flex max-w-xs flex-col gap-3 [--d:3.4s]">
             {savedToken ? (
               <>
                 <Link to={`/billet/${savedToken}`} className="btn-gold text-lg">
@@ -92,7 +94,7 @@ function ArchPhoto({ alt }: { alt: string }) {
               width={800}
               height={755}
               decoding="async"
-              className="absolute inset-x-0 bottom-0 w-full [mask-image:linear-gradient(to_bottom,#000_84%,transparent)]"
+              className="settle absolute inset-x-0 bottom-0 w-full origin-bottom [mask-image:linear-gradient(to_bottom,#000_84%,transparent)]"
             />
           </div>
         </div>
@@ -102,6 +104,41 @@ function ArchPhoto({ alt }: { alt: string }) {
         className="reveal-arch pointer-events-none absolute -inset-[14px] rounded-b-[42px] rounded-t-full border border-accent/45"
         aria-hidden="true"
       />
+    </div>
+  );
+}
+
+/**
+ * Paillettes d'or qui scintillent sur le velours. Positions fixes (pas de
+ * hasard au rendu) pour un résultat identique sur tous les téléphones.
+ */
+const SPARKLES: [left: number, top: number, size: number, delay: number, dur: number][] = [
+  [6, 12, 4, 0.2, 4.2],
+  [14, 48, 3, 1.6, 5],
+  [9, 78, 5, 2.8, 4.6],
+  [22, 26, 3, 3.4, 3.8],
+  [30, 90, 4, 0.9, 5.4],
+  [41, 6, 3, 2.1, 4.4],
+  [52, 58, 2, 3.9, 3.6],
+  [63, 18, 5, 1.2, 5.2],
+  [71, 84, 3, 0.5, 4],
+  [78, 40, 4, 2.5, 4.8],
+  [86, 9, 3, 3.1, 4.2],
+  [92, 64, 5, 1.8, 5.6],
+  [96, 30, 3, 0.1, 3.9],
+  [47, 96, 4, 2.9, 4.5],
+];
+
+function Sparkles() {
+  return (
+    <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+      {SPARKLES.map(([left, top, size, delay, dur], i) => (
+        <span
+          key={i}
+          className="sparkle"
+          style={{ left: `${left}%`, top: `${top}%`, ['--s' as string]: `${size}px`, ['--d' as string]: `${delay}s`, ['--t' as string]: `${dur}s` }}
+        />
+      ))}
     </div>
   );
 }

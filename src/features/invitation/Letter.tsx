@@ -29,18 +29,18 @@ export function Letter() {
         className="pointer-events-none absolute -bottom-3 -left-4 w-[175px] [mask-image:radial-gradient(ellipse_at_bottom_left,#000_55%,transparent_78%)] md:w-[260px]"
       />
       <div className="relative mx-auto max-w-[34rem] text-center">
-        <p className="font-serif text-[20px] leading-[1.6] text-ink/90 md:text-[22px]">{texts.support}</p>
-        <p className="mt-5 font-serif text-[20px] italic leading-[1.6] text-primary md:text-[22px]">{texts.thanks}</p>
+        <p data-reveal="" className="font-serif text-[20px] leading-[1.6] text-ink/90 md:text-[22px]">{texts.support}</p>
+        <p data-reveal="" className="mt-5 font-serif text-[20px] italic [--d:0.15s] leading-[1.6] text-primary md:text-[22px]">{texts.thanks}</p>
 
-        <Ornament className="my-9" />
+        <Ornament className="my-9" reveal />
 
-        <blockquote className="font-script text-[34px] leading-[1.2] text-accent md:text-[42px]">
+        <blockquote data-reveal="write" className="font-script text-[34px] leading-[1.2] text-accent md:text-[42px]">
           {texts.quote.replace(/[«»]/g, '').trim()}
         </blockquote>
 
         <div className="mt-12 grid gap-8 sm:grid-cols-2">
-          {contacts.map((c) => (
-            <div key={c.name}>
+          {contacts.map((c, i) => (
+            <div key={c.name} data-reveal="" style={{ ['--d' as string]: `${i * 0.15}s` }}>
               <p className="font-script text-[38px] leading-none text-primary">{c.name}</p>
               <div className="mt-3 flex flex-col gap-2">
                 {c.phones.map((p) => (

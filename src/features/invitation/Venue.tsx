@@ -12,10 +12,10 @@ export function Venue() {
   return (
     <section aria-labelledby="jour-j" className="paper border-t border-accent/25 px-6 py-16">
       <div className="mx-auto max-w-md md:max-w-5xl">
-        <h2 id="jour-j" className="section-title">
+        <h2 id="jour-j" data-reveal="" className="section-title">
           Le jour J
         </h2>
-        <p className="mt-3 text-center font-serif text-[22px] text-ink">{eventDateLong}</p>
+        <p data-reveal="" className="mt-3 text-center font-serif text-[22px] text-ink [--d:0.1s]">{eventDateLong}</p>
 
         <ol className="relative mt-10 grid gap-14 md:grid-cols-2 md:gap-x-10 md:gap-y-0">
           {program.map((m, i) => (
@@ -23,7 +23,7 @@ export function Venue() {
           ))}
         </ol>
 
-        <div className="mx-auto mt-12 flex max-w-xs flex-col items-center gap-2">
+        <div data-reveal="" className="mx-auto mt-12 flex max-w-xs flex-col items-center gap-2">
           <button type="button" onClick={downloadIcs} className="btn-outline">
             <Icon name="calendar" />
             Ajouter à mon agenda
@@ -44,7 +44,7 @@ function MomentCard({ moment: m, last }: { moment: Moment; last: boolean }) {
       <span className="absolute left-0 top-2 h-4 w-4 rounded-full gold-rule ring-4 ring-cream md:hidden" aria-hidden="true" />
       {!last && <span className="absolute -bottom-14 left-[7px] top-7 w-px bg-accent/40 md:hidden" aria-hidden="true" />}
 
-      <div className="md:text-center">
+      <div data-reveal="" className="md:text-center">
         <p className="text-[32px] font-medium leading-none text-accent">
           <Hour date={m.start} />
         </p>
@@ -67,7 +67,8 @@ function MomentCard({ moment: m, last }: { moment: Moment; last: boolean }) {
         href={directions}
         target="_blank"
         rel="noopener noreferrer"
-        className="relative mt-6 block w-full max-w-[320px] md:mx-auto md:mt-0"
+        data-reveal="arch"
+        className="relative mt-6 block w-full max-w-[320px] [--d:0.15s] md:mx-auto md:mt-0"
         aria-label={`Itinéraire vers ${m.place.name} dans Google Maps`}
       >
         <div className="rounded-b-[22px] rounded-t-full p-[2px] gold-rule">
@@ -89,7 +90,7 @@ function MomentCard({ moment: m, last }: { moment: Moment; last: boolean }) {
         </div>
       </a>
 
-      <div className="mt-5 flex w-full max-w-[320px] flex-col items-center gap-2 md:mx-auto md:mt-0">
+      <div data-reveal="" className="mt-5 flex w-full max-w-[320px] flex-col items-center gap-2 [--d:0.25s] md:mx-auto md:mt-0">
         <a href={directions} target="_blank" rel="noopener noreferrer" className="btn-gold">
           <Icon name="route" className="h-5 w-5" />
           Itinéraire

@@ -9,10 +9,12 @@ import { Letter } from './Letter';
 import { Venue } from './Venue';
 import { DressCode } from './DressCode';
 import { RsvpForm } from '../rsvp/RsvpForm';
+import { useScrollReveal } from '@/lib/useScrollReveal';
 
 export default function InvitationPage() {
   const [savedToken] = useState(() => storage.get(KEYS.ticket));
   const [showForm, setShowForm] = useState(!savedToken);
+  useScrollReveal();
 
   return (
     <div className="min-h-dvh">
@@ -24,11 +26,11 @@ export default function InvitationPage() {
       {/* Inscription : carte ivoire posée sur le velours */}
       <section id="inscription" aria-labelledby="titre-inscription" className="velvet scroll-mt-4 px-4 pb-16 pt-16">
         <div className="mx-auto max-w-lg">
-          <h2 id="titre-inscription" className="text-center font-serif text-[34px] font-medium italic leading-tight text-cream xs:text-[38px] md:text-[44px]">
+          <h2 id="titre-inscription" data-reveal="" className="text-center font-serif text-[34px] font-medium italic leading-tight text-cream xs:text-[38px] md:text-[44px]">
             Confirmer ma présence
           </h2>
 
-          <div className="relative mt-8 rounded-[28px] bg-cream p-5 text-ink shadow-[0_30px_60px_-25px_rgba(0,0,0,0.7)] xs:p-7">
+          <div data-reveal="" className="relative mt-8 rounded-[28px] bg-cream [--d:0.15s] p-5 text-ink shadow-[0_30px_60px_-25px_rgba(0,0,0,0.7)] xs:p-7">
             {/* filet or intérieur, comme une carte gravée */}
             <span className="pointer-events-none absolute inset-[7px] rounded-[22px] border border-accent/45" aria-hidden="true" />
             <div className="relative">
@@ -57,9 +59,9 @@ export default function InvitationPage() {
           </p>
         </div>
 
-        <footer className="mt-16 text-center">
+        <footer data-reveal="" className="mt-16 text-center">
           <img src={wedding.images.logo} alt="" width={88} height={88} loading="lazy" className="mx-auto h-[88px] w-[88px] rounded-full ring-1 ring-accent/60 ring-offset-4 ring-offset-night" />
-          <p className="foil mt-4 font-script text-[40px] leading-none">{wedding.couple.shortNames}</p>
+          <p className="foil foil-script mt-4 font-script text-[40px] leading-none">{wedding.couple.shortNames}</p>
           <p className="mt-2 font-serif text-[17px] italic text-cream/70">{eventDateLong}, {wedding.event.city}</p>
         </footer>
       </section>
