@@ -60,7 +60,7 @@ export default function InvitationPage() {
         <footer className="mt-16 text-center">
           <img src={wedding.images.logo} alt="" width={88} height={88} loading="lazy" className="mx-auto h-[88px] w-[88px] rounded-full ring-1 ring-accent/60 ring-offset-4 ring-offset-night" />
           <p className="foil mt-4 font-script text-[40px] leading-none">{wedding.couple.shortNames}</p>
-          <p className="mt-2 font-serif text-[17px] italic text-cream/70">{eventDateLong}, {wedding.venue.city}</p>
+          <p className="mt-2 font-serif text-[17px] italic text-cream/70">{eventDateLong}, {wedding.event.city}</p>
         </footer>
       </section>
     </div>

@@ -21,32 +21,56 @@ export const wedding = {
 
   event: {
     title: 'Mariage civil',
-    /**
-     * Date et heure de début au format ISO, fuseau du Gabon (UTC+1).
-     * À CONFIRMER : l'heure (15h00 provisoire).
-     */
-    startISO: '2026-12-25T15:00:00+01:00',
-    /** Durée estimée en heures (pour l'agenda) */
-    durationHours: 8,
-    /** Afficher l'heure ? Mettre false tant qu'elle n'est pas confirmée */
-    showTime: true,
+    /** Ville affichée avec la date */
+    city: 'Akanda',
   },
 
-  venue: {
-    name: 'Salle Le Kevazingo',
-    address: 'À côté du Stade',
-    city: 'Akanda',
-    country: 'Gabon',
-    /**
-     * Coordonnées GPS — À CONFIRMER.
-     * Tant qu'elles valent null, la carte et l'itinéraire utilisent
-     * la recherche par nom (`mapsQuery`). Pour plus de précision :
-     * dans Google Maps, appui long sur la salle → copier « lat, lng ».
-     */
-    latitude: null as number | null,
-    longitude: null as number | null,
-    mapsQuery: 'Salle Le Kevazingo, Akanda, Gabon',
-  },
+  /**
+   * Programme de la journée, dans l'ordre. Le compte à rebours vise le
+   * premier moment. Le moment marqué `ticketEntry` est celui où le billet
+   * (QR code) est contrôlé par les hôtesses.
+   *
+   * Coordonnées GPS : tant qu'elles valent null, la carte et l'itinéraire
+   * utilisent la recherche par nom (`mapsQuery`). Pour être précis : dans
+   * Google Maps, appui long sur le lieu → copier « lat, lng ».
+   */
+  program: [
+    {
+      id: 'ceremonie',
+      title: 'Cérémonie civile',
+      /** Date et heure ISO, fuseau du Gabon (UTC+1) */
+      startISO: '2026-12-25T15:00:00+01:00',
+      durationHours: 2,
+      ticketEntry: false,
+      place: {
+        name: 'État civil d’Angondjé',
+        address: 'Angondjé Château, sur la route du Cap Caravane',
+        city: 'Akanda',
+        country: 'Gabon',
+        latitude: null as number | null, // À CONFIRMER (géolocalisation à venir)
+        longitude: null as number | null,
+        mapsQuery: 'Angondjé Château, route du Cap Caravane, Akanda, Gabon',
+      },
+    },
+    {
+      id: 'soiree',
+      title: 'Soirée',
+      startISO: '2026-12-25T20:00:00+01:00',
+      durationHours: 6,
+      /** « à partir de 20 h » */
+      fromTime: true,
+      ticketEntry: true,
+      place: {
+        name: 'Salle Le Kevazingo',
+        address: 'À côté du Stade',
+        city: 'Akanda',
+        country: 'Gabon',
+        latitude: null as number | null, // À CONFIRMER
+        longitude: null as number | null,
+        mapsQuery: 'Salle Le Kevazingo, Akanda, Gabon',
+      },
+    },
+  ],
 
   dressCode: {
     /** Couleurs reprises du faire-part — À CONFIRMER */

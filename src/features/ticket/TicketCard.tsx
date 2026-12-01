@@ -1,8 +1,9 @@
 import { forwardRef, useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import { wedding } from '@/config/wedding';
+import { Hour } from '@/components/Hour';
 import type { Ticket } from '@/lib/api';
-import { eventDateLong, eventTime, ticketUrl } from '@/lib/event';
+import { eventDateLong, program, ticketMoment, ticketUrl } from '@/lib/event';
 
 type Props = { token: string; ticket: Ticket };
 
@@ -22,7 +23,7 @@ export const TicketCard = forwardRef<HTMLDivElement, Props>(function TicketCard(
     }).then(setQr);
   }, [token]);
 
-  const { couple, event, venue, images } = wedding;
+  const { couple, event, images } = wedding;
 
   return (
     <div ref={ref} className="p-3">
@@ -47,14 +48,20 @@ export const TicketCard = forwardRef<HTMLDivElement, Props>(function TicketCard(
           />
           <img src={images.rings} alt="" width={160} height={111} className="relative mx-auto h-auto w-11" />
           <p className="font-script text-[38px] leading-tight text-primary">{couple.shortNames}</p>
-          <p className="font-display text-sm font-bold uppercase tracking-[0.18em] text-accent">{event.title}</p>
-          <p className="mt-2 text-[15px] font-semibold text-ink">
-            {eventDateLong}
-            {event.showTime && <> · {eventTime}</>}
-          </p>
-          <p className="text-sm text-ink/75">
-            {venue.name} · {venue.city}
-          </p>
+          <p className="font-serif text-[19px] italic text-accent">{event.title}</p>
+          <p className="mt-1 font-sans text-[15px] font-semibold text-ink">{eventDateLong}</p>
+          <dl className="mx-auto mt-3 grid max-w-[18rem] grid-cols-[auto_1fr] gap-x-3 gap-y-2 text-left">
+            {program.map((m) => (
+              <div key={m.id} className="contents">
+                <dt className="text-[16px] font-semibold text-accent"><Hour date={m.start} /></dt>
+                <dd className={`font-sans text-[14px] leading-snug ${m.ticketEntry ? 'font-semibold text-primary' : 'text-ink/80'}`}>
+                  {m.title}
+                  <br />
+                  <span className="font-normal text-ink/70">{m.place.name}</span>
+                </dd>
+              </div>
+            ))}
+          </dl>
         </div>
 
         {/* Perforation */}
@@ -80,7 +87,7 @@ export const TicketCard = forwardRef<HTMLDivElement, Props>(function TicketCard(
               <div className="aspect-square w-full animate-pulse rounded-xl bg-ink/5" />
             )}
           </div>
-          <p className="mt-3 text-sm font-semibold text-primary">Présentez ce QR code à l'entrée</p>
+          <p className="mt-3 text-sm font-semibold text-primary">Présentez ce QR code à l'entrée de la {ticketMoment.title.toLowerCase()}</p>
         </div>
       </article>
     </div>

@@ -4,7 +4,7 @@ import { toPng } from 'html-to-image';
 import { wedding } from '@/config/wedding';
 import { api, errorMessage, type Ticket } from '@/lib/api';
 import { KEYS, storage } from '@/lib/storage';
-import { ticketUrl } from '@/lib/event';
+import { program, ticketMoment, ticketUrl } from '@/lib/event';
 import { mapsDirectionsUrl } from '@/lib/maps';
 import { Spinner } from '@/components/Spinner';
 import { Icon } from '@/components/Icon';
@@ -144,10 +144,29 @@ export default function TicketPage() {
           <Icon name="whatsapp" className="h-6 w-6" />
           Partager sur WhatsApp
         </a>
-        <a href={mapsDirectionsUrl()} target="_blank" rel="noopener noreferrer" className="btn border border-accent/70 text-cream hover:bg-white/5">
+        {/* Itinéraire principal : le lieu où le billet est contrôlé ; les autres en lien */}
+        <a
+          href={mapsDirectionsUrl(ticketMoment.place)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="btn border border-accent/70 text-cream hover:bg-white/5"
+        >
           <Icon name="route" />
-          Itinéraire vers la salle
+          Itinéraire : {ticketMoment.title.toLowerCase()} ({ticketMoment.place.name.replace(/^Salle /, '')})
         </a>
+        {program
+          .filter((m) => m.id !== ticketMoment.id)
+          .map((m) => (
+            <a
+              key={m.id}
+              href={mapsDirectionsUrl(m.place)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-center font-sans text-sm text-cream/80 underline underline-offset-4"
+            >
+              Itinéraire : {m.title.toLowerCase()} à {m.hour} ({m.place.name})
+            </a>
+          ))}
 
         <div className="mt-4 border-y border-accent/40 py-5">
           <p className="mb-4 text-center font-serif text-[20px] italic text-cream/85">Le grand jour dans</p>

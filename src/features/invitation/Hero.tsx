@@ -1,7 +1,8 @@
 import { Link } from 'react-router-dom';
 import { wedding } from '@/config/wedding';
-import { eventHour, eventStart, TZ } from '@/lib/event';
+import { eventStart, program, TZ } from '@/lib/event';
 import { Icon } from '@/components/Icon';
+import { Hour } from '@/components/Hour';
 import { Countdown } from './Countdown';
 
 const fmt = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('fr-FR', { ...o, timeZone: TZ }).format(eventStart);
@@ -14,7 +15,7 @@ const dayMonthYear = fmt({ day: 'numeric', month: 'long', year: 'numeric' });
  * coins de l'arche, prénoms en or feuille, date, compte à rebours et action.
  */
 export function Hero({ savedToken }: { savedToken: string | null }) {
-  const { texts, venue, event, couple } = wedding;
+  const { texts, couple } = wedding;
   const [first, second] = couple.shortNames.split('&').map((s) => s.trim());
 
   return (
@@ -31,14 +32,22 @@ export function Hero({ savedToken }: { savedToken: string | null }) {
 
           <p className="mx-auto mt-5 max-w-[22rem] font-serif text-[20px] italic leading-snug text-cream/90 md:text-[22px]">{texts.announce}</p>
 
-          {/* Date : la seule information à retenir */}
+          {/* Date et programme de la journée */}
           <div className="mx-auto mt-8 max-w-xs border-y border-accent/50 py-5">
             <p className="font-serif text-[19px] italic capitalize text-cream/80">{weekday}</p>
             <p className="font-engraved text-[27px] font-medium leading-tight tracking-wide text-cream xs:text-[30px] md:text-[34px]">{dayMonthYear}</p>
-            <p className="mt-1 font-sans text-[15px] text-cream/80">
-              {event.showTime ? `à ${eventHour}, ` : ''}
-              {venue.name}, {venue.city}
-            </p>
+            <dl className="mx-auto mt-4 grid max-w-[17rem] grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-left">
+              {program.map((m) => (
+                <div key={m.id} className="contents">
+                  <dt className="text-[18px] font-medium tabular-nums text-soft"><Hour date={m.start} /></dt>
+                  <dd className="font-sans text-[15px] leading-snug text-cream/85">
+                    <span className="font-semibold text-cream">{m.title}</span>
+                    <br />
+                    {m.place.name}
+                  </dd>
+                </div>
+              ))}
+            </dl>
           </div>
 
           <div className="mx-auto mt-8 max-w-sm">

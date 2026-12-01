@@ -62,14 +62,23 @@ Autres commandes :
 
 ⚠️ Plusieurs valeurs sont **provisoires** et marquées « À CONFIRMER » dans le fichier :
 
+**Programme de la journée** (`program` dans `wedding.ts`) :
+
+| Heure | Moment | Lieu |
+|---|---|---|
+| 15 h | Cérémonie civile | État civil d'Angondjé (Angondjé Château, route du Cap Caravane), Akanda |
+| à partir de 20 h | Soirée, **billet contrôlé à l'entrée** | Salle Le Kevazingo (à côté du Stade), Akanda |
+
+Le compte à rebours vise la cérémonie de 15 h. Le moment marqué `ticketEntry: true` (la soirée) est celui où les hôtesses scannent les billets. Le bouton « Ajouter à mon agenda » crée les deux événements.
+
 | Valeur | Provisoire | Où |
 |---|---|---|
-| Heure de la cérémonie | **15h00** | `event.startISO` |
-| Coordonnées GPS de la salle | aucune : recherche « Salle Le Kevazingo, Akanda » | `venue.latitude` / `venue.longitude` |
+| Coordonnées GPS de l'état civil d'Angondjé | aucune : recherche par nom | `program[0].place.latitude` / `longitude` |
+| Coordonnées GPS de la salle Le Kevazingo | aucune : recherche par nom | `program[1].place.latitude` / `longitude` |
 | Couleurs du dress code | Bleu roi, or, jaune (reprises du faire-part) | `dressCode.colors` |
 | Date limite d'inscription | 20/12/2026 à 23h59 | réglable dans `/admin` > Réglages |
 
-**Coordonnées GPS précises.** Dans Google Maps, faites un appui long sur la salle, puis copiez les chiffres « lat, lng ». Collez-les dans `latitude` et `longitude`. La carte et le bouton « Itinéraire » les utiliseront automatiquement.
+**Coordonnées GPS précises.** Dans Google Maps, faites un appui long sur le lieu, puis copiez les chiffres « lat, lng ». Collez-les dans `latitude` et `longitude` du lieu concerné. La carte et le bouton « Itinéraire » les utiliseront automatiquement.
 
 **Capacité.** Elle est fixée à **300 personnes**, avec **1 ou 2 places par billet**. Ces valeurs sont stockées dans la base et se modifient depuis `/admin` > Réglages. Ce sont elles qui font foi.
 
