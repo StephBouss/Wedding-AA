@@ -34,7 +34,13 @@ export function applyQueue(guests: Guest[], queue: Pending[]): Guest[] {
 }
 
 export const statusOf = (g: Guest): ScanStatus =>
-  g.checked_in_count === 0 ? 'valid' : g.checked_in_count < g.party_size ? 'partial' : 'complete';
+  g.confirmed === false // billet pas encore validé par les mariés
+    ? 'pending'
+    : g.checked_in_count === 0
+      ? 'valid'
+      : g.checked_in_count < g.party_size
+        ? 'partial'
+        : 'complete';
 
 /** Extrait le jeton d'un QR code (URL …/billet/<jeton> ou jeton seul) */
 export function extractToken(text: string): string | null {

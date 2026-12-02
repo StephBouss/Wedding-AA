@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { wedding } from '@/config/wedding';
 import { KEYS, storage } from '@/lib/storage';
 import { eventDateLong } from '@/lib/event';
@@ -8,17 +8,17 @@ import { Hero } from './Hero';
 import { Letter } from './Letter';
 import { Venue } from './Venue';
 import { DressCode } from './DressCode';
-import { RsvpForm } from '../rsvp/RsvpForm';
+import { ByInvitationOnly, InviteGate } from '../rsvp/InviteGate';
 import { useScrollReveal } from '@/lib/useScrollReveal';
 
 export default function InvitationPage() {
+  const { code } = useParams();
   const [savedToken] = useState(() => storage.get(KEYS.ticket));
-  const [showForm, setShowForm] = useState(!savedToken);
   useScrollReveal();
 
   return (
     <div className="min-h-dvh">
-      <Hero savedToken={savedToken} />
+      <Hero savedToken={savedToken} canRegister={!!code} />
       <Letter />
       <Venue />
       <DressCode />
@@ -34,19 +34,19 @@ export default function InvitationPage() {
             {/* filet or intérieur, comme une carte gravée */}
             <span className="pointer-events-none absolute inset-[7px] rounded-[22px] border border-accent/45" aria-hidden="true" />
             <div className="relative">
-              {showForm ? (
-                <RsvpForm />
-              ) : (
+              {/* Sans lien personnel, pas de formulaire : seuls les mariés envoient les invitations */}
+              {code ? (
+                <InviteGate code={code} savedToken={savedToken} />
+              ) : savedToken ? (
                 <div className="flex flex-col gap-4 py-2 text-center">
                   <p className="font-serif text-[22px] italic text-primary">Vous êtes inscrit(e) sur ce téléphone. Votre billet vous attend.</p>
                   <Link to={`/billet/${savedToken}`} className="btn-gold">
                     <Icon name="ticket" />
                     Voir mon billet
                   </Link>
-                  <button type="button" className="btn-ghost text-sm" onClick={() => setShowForm(true)}>
-                    Inscrire une autre personne
-                  </button>
                 </div>
+              ) : (
+                <ByInvitationOnly />
               )}
             </div>
           </div>

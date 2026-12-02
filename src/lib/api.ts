@@ -60,7 +60,7 @@ export type PublicStatus = {
 
 export type RegisterResult =
   | { status: 'ok'; token: string }
-  | { status: 'duplicate' | 'closed' | 'deadline' | 'invalid_phone' | 'rate_limited' }
+  | { status: 'duplicate' | 'closed' | 'deadline' | 'invalid_phone' | 'rate_limited' | 'invalid_invite' | 'invite_used' }
   | { status: 'full'; remaining: number }
   | { status: 'invalid'; field?: string; max?: number };
 
@@ -68,7 +68,23 @@ export type Ticket = {
   full_name: string;
   party_size: number;
   companions: string | null;
+  table_number?: string | null;
+  /** false tant que les mariés n'ont pas validé le billet (absent = ancien serveur : validé) */
+  confirmed?: boolean;
   checked_in_count: number;
+};
+
+/** État d'un lien d'invitation personnel */
+export type InvitationStatus = { status: 'ok' | 'used' | 'invalid' };
+
+export type Invitation = {
+  id: string;
+  code: string;
+  label: string | null;
+  created_at: string;
+  used_at: string | null;
+  guest_id: string | null;
+  guest_name: string | null;
 };
 
 export type Guest = {
@@ -77,6 +93,10 @@ export type Guest = {
   full_name: string;
   party_size: number;
   companions: string | null;
+  /** Attribué par l'administrateur (« 12 », « Honneur »…) */
+  table_number?: string | null;
+  /** Billet validé par les mariés (sinon : en attente, refusé à l'entrée) */
+  confirmed?: boolean;
   checked_in_count: number;
   remaining: number;
   first_checked_in_at: string | null;
@@ -84,13 +104,16 @@ export type Guest = {
   phone?: string;
   message?: string | null;
   created_at?: string;
+  confirmed_at?: string | null;
+  /** Libellé du lien d'invitation utilisé pour s'inscrire */
+  invitation_label?: string | null;
 };
 
-export type ScanStatus = 'valid' | 'partial' | 'complete' | 'invalid';
+export type ScanStatus = 'valid' | 'partial' | 'complete' | 'pending' | 'invalid';
 export type ScanResult = { status: ScanStatus; guest?: Guest };
 export type CheckInResult =
   | { status: 'ok'; guest: Guest; replayed?: boolean }
-  | { status: 'exceeds'; guest: Guest }
+  | { status: 'exceeds' | 'pending'; guest: Guest }
   | { status: 'invalid' | 'invalid_count' };
 
 export type LoginResult =
@@ -106,7 +129,7 @@ export type AdminSettings = {
   rsvp_deadline: string | null;
   hostess_pin_set: boolean;
 };
-export type AdminOverview = { settings: AdminSettings; guests: Guest[] };
+export type AdminOverview = { settings: AdminSettings; guests: Guest[]; invitations?: Invitation[] };
 export type SimpleStatus = { status: string; field?: string };
 
 // ---------- Invités -----------------------------------------------------------
@@ -114,14 +137,19 @@ export type SimpleStatus = { status: string; field?: string };
 export const api = {
   publicStatus: () => rpc<PublicStatus>('get_public_status'),
 
-  register: (p: { fullName: string; phone: string; partySize: number; companions: string; message: string; website: string }) =>
+  getInvitation: (code: string) => rpc<InvitationStatus>('get_invitation', { p_code: code }),
+
+  // Inscription avec un lien d'invitation personnel (consommé par le serveur).
+  // Toujours 1 place : seul l'administrateur peut passer un billet à 2 places.
+  register: (p: { inviteCode: string; fullName: string; phone: string; message: string; website: string }) =>
     rpc<RegisterResult>('register_guest', {
       p_full_name: p.fullName,
       p_phone: p.phone,
-      p_party_size: p.partySize,
-      p_companions: p.companions || null,
+      p_party_size: 1,
+      p_companions: null,
       p_message: p.message || null,
       p_website: p.website || null,
+      p_invite_code: p.inviteCode,
     }),
 
   getTicket: (token: string) => rpc<Ticket | null>('get_ticket', { p_token: token }),
@@ -151,17 +179,28 @@ export const api = {
 
   // ---------- Admin -----------------------------------------------------------
   adminOverview: (session: string) => rpc<AdminOverview>('admin_overview', { p_session: session }),
-  adminAddGuest: (session: string, g: { fullName: string; phone: string; partySize: number; companions: string }) =>
+  adminAddGuest: (session: string, g: { fullName: string; phone: string; partySize: number; companions: string; tableNumber: string }) =>
     rpc<RegisterResult>('admin_add_guest', {
       p_session: session,
       p_full_name: g.fullName,
       p_phone: g.phone,
       p_party_size: g.partySize,
       p_companions: g.companions || null,
+      p_table_number: g.tableNumber.trim() || null,
     }),
   adminUpdateGuest: (
     session: string,
-    g: { id: string; fullName: string; phone: string; partySize: number; companions: string; checkedIn: number },
+    g: {
+      id: string;
+      fullName: string;
+      phone: string;
+      partySize: number;
+      companions: string;
+      checkedIn: number;
+      tableNumber: string;
+      /** true : valider le billet · false : le remettre en attente · absent : inchangé */
+      confirmed?: boolean;
+    },
   ) =>
     rpc<SimpleStatus>('admin_update_guest', {
       p_session: session,
@@ -171,7 +210,15 @@ export const api = {
       p_party_size: g.partySize,
       p_companions: g.companions || null,
       p_checked_in_count: g.checkedIn,
+      p_table_number: g.tableNumber.trim() || null,
+      ...(g.confirmed === undefined ? {} : { p_confirmed: g.confirmed }),
     }),
+  adminCreateInvitation: (session: string, label: string) =>
+    rpc<{ status: 'ok'; invitation: Invitation } | { status: 'invalid'; field?: string }>('admin_create_invitation', {
+      p_session: session,
+      p_label: label.trim() || null,
+    }),
+  adminDeleteInvitation: (session: string, id: string) => rpc<SimpleStatus>('admin_delete_invitation', { p_session: session, p_id: id }),
   adminDeleteGuest: (session: string, id: string) => rpc<SimpleStatus>('admin_delete_guest', { p_session: session, p_id: id }),
   adminUpdateSettings: (session: string, s: { capacity: number; maxPartySize: number; rsvpOpen: boolean; deadline: string | null }) =>
     rpc<SimpleStatus>('admin_update_settings', {

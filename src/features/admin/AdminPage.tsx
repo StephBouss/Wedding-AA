@@ -7,9 +7,11 @@ import { api, errorMessage, UnauthorizedError, type AdminOverview, type Guest } 
 import { fmtDateTime, ticketUrl } from '@/lib/event';
 import { formatPhone } from '@/lib/phone';
 import { downloadCsv, toCsv } from '@/lib/csv';
+import { compareTables, tableLabel } from '@/lib/table';
 import { wedding } from '@/config/wedding';
 import { GuestEditor } from './GuestEditor';
 import { SettingsPanel } from './SettingsPanel';
+import { InvitationsPanel } from './InvitationsPanel';
 
 export default function AdminPage() {
   return (
@@ -19,8 +21,8 @@ export default function AdminPage() {
   );
 }
 
-type Tab = 'guests' | 'messages' | 'settings';
-type Sort = 'recent' | 'name' | 'size' | 'arrived';
+type Tab = 'guests' | 'invitations' | 'messages' | 'settings';
+type Sort = 'recent' | 'name' | 'table' | 'size' | 'arrived';
 
 function Dashboard({ session, logout }: { session: string; logout: () => void }) {
   const [data, setData] = useState<AdminOverview | null>(null);
@@ -28,6 +30,8 @@ function Dashboard({ session, logout }: { session: string; logout: () => void })
   const [tab, setTab] = useState<Tab>('guests');
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<Sort>('recent');
+  // filtre rapide : inscriptions à valider, ou invités validés sans table
+  const [focus, setFocus] = useState<'pending' | 'unplaced' | null>(null);
   const [editing, setEditing] = useState<Guest | 'new' | null>(null);
 
   const load = useCallback(async () => {
@@ -51,34 +55,43 @@ function Dashboard({ session, logout }: { session: string; logout: () => void })
     const reserved = guests.reduce((s, g) => s + g.party_size, 0);
     const arrived = guests.reduce((s, g) => s + g.checked_in_count, 0);
     const singles = guests.filter((g) => g.party_size === 1).length;
-    return { count: guests.length, reserved, arrived, singles, doubles: guests.length - singles };
+    const unplaced = guests.filter((g) => !g.table_number && g.confirmed !== false).length;
+    const pending = guests.filter((g) => g.confirmed === false).length;
+    return { count: guests.length, reserved, arrived, singles, doubles: guests.length - singles, unplaced, pending };
   }, [guests]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     const digits = q.replace(/\D/g, '');
+    const tableQuery = q.replace(/^table\s*/, '');
     const list = guests.filter(
       (g) =>
-        !q ||
-        g.full_name.toLowerCase().includes(q) ||
-        (g.companions ?? '').toLowerCase().includes(q) ||
-        (digits.length >= 3 && (g.phone ?? '').includes(digits)),
+        (focus !== 'pending' || g.confirmed === false) &&
+        (focus !== 'unplaced' || (!g.table_number && g.confirmed !== false)) &&
+        (!q ||
+          g.full_name.toLowerCase().includes(q) ||
+          (g.companions ?? '').toLowerCase().includes(q) ||
+          (!!tableQuery && (g.table_number ?? '').toLowerCase() === tableQuery) ||
+          (digits.length >= 3 && (g.phone ?? '').includes(digits))),
     );
     const by: Record<Sort, (a: Guest, b: Guest) => number> = {
       recent: (a, b) => (b.created_at ?? '').localeCompare(a.created_at ?? ''),
       name: (a, b) => a.full_name.localeCompare(b.full_name, 'fr'),
+      table: (a, b) => compareTables(a.table_number, b.table_number) || a.full_name.localeCompare(b.full_name, 'fr'),
       size: (a, b) => b.party_size - a.party_size || a.full_name.localeCompare(b.full_name, 'fr'),
       arrived: (a, b) => (b.first_checked_in_at ?? '').localeCompare(a.first_checked_in_at ?? ''),
     };
     return [...list].sort(by[sort]);
-  }, [guests, query, sort]);
+  }, [guests, query, sort, focus]);
 
   function exportCsv() {
     const rows = [
-      ['Nom', 'Téléphone', 'Places', 'Accompagnants', 'Entrés', 'Première arrivée', 'Inscrit le', 'Message', 'Lien du billet'],
+      ['Nom', 'Téléphone', 'Statut', 'Table', 'Places', 'Accompagnants', 'Entrés', 'Première arrivée', 'Inscrit le', 'Message', 'Lien du billet'],
       ...guests.map((g) => [
         g.full_name,
         g.phone ? formatPhone(g.phone) : '',
+        g.confirmed === false ? 'En attente' : 'Validé',
+        g.table_number,
         g.party_size,
         g.companions,
         g.checked_in_count,
@@ -95,6 +108,7 @@ function Dashboard({ session, logout }: { session: string; logout: () => void })
 
   const capacity = data?.settings.capacity ?? 0;
   const messages = guests.filter((g) => g.message);
+  const invitations = data?.invitations ?? [];
 
   return (
     <div className="min-h-dvh pb-16">
@@ -137,10 +151,11 @@ function Dashboard({ session, logout }: { session: string; logout: () => void })
         </div>
 
         {/* Onglets */}
-        <nav className="grid grid-cols-3 gap-1 rounded-full bg-ink/5 p-1" role="tablist">
+        <nav className="grid grid-cols-2 gap-1 rounded-3xl bg-ink/5 p-1 sm:grid-cols-4 sm:rounded-full" role="tablist">
           {(
             [
               ['guests', `Invités (${stats.count})`],
+              ['invitations', `Liens (${invitations.length})`],
               ['messages', `Messages (${messages.length})`],
               ['settings', 'Réglages'],
             ] as const
@@ -160,14 +175,48 @@ function Dashboard({ session, logout }: { session: string; logout: () => void })
         {tab === 'guests' && (
           <section className="flex flex-col gap-3">
             <div className="flex flex-col gap-2 sm:flex-row">
-              <input className="input flex-1" placeholder="Rechercher un nom, un téléphone…" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Rechercher" />
+              <input className="input flex-1" placeholder="Rechercher un nom, une table, un téléphone…" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Rechercher" />
               <select className="input sm:w-56" value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Trier">
                 <option value="recent">Plus récents</option>
                 <option value="name">Nom (A → Z)</option>
+                <option value="table">Table</option>
                 <option value="size">Nombre de places</option>
                 <option value="arrived">Arrivées récentes</option>
               </select>
             </div>
+            {/* Inscriptions à valider (table + places), puis invités validés sans table */}
+            {(stats.pending > 0 || focus === 'pending') && (
+              <FocusBanner
+                active={focus === 'pending'}
+                onToggle={() => setFocus((f) => (f === 'pending' ? null : 'pending'))}
+                tone="red"
+                text={
+                  stats.pending ? (
+                    <>
+                      <strong>{stats.pending}</strong> réservation{stats.pending > 1 ? 's' : ''} à valider
+                    </>
+                  ) : (
+                    'Toutes les réservations sont validées.'
+                  )
+                }
+              />
+            )}
+            {(stats.unplaced > 0 || focus === 'unplaced') && (
+              <FocusBanner
+                active={focus === 'unplaced'}
+                onToggle={() => setFocus((f) => (f === 'unplaced' ? null : 'unplaced'))}
+                tone="amber"
+                text={
+                  stats.unplaced ? (
+                    <>
+                      <strong>{stats.unplaced}</strong> invité{stats.unplaced > 1 ? 's' : ''} validé{stats.unplaced > 1 ? 's' : ''} sans table
+                    </>
+                  ) : (
+                    'Tous les invités validés ont une table.'
+                  )
+                }
+              />
+            )}
             <div className="grid grid-cols-2 gap-2">
               <button className="btn-outline min-h-[48px]" onClick={() => setEditing('new')}>
                 + Ajouter
@@ -183,16 +232,27 @@ function Dashboard({ session, logout }: { session: string; logout: () => void })
                 <li key={g.id}>
                   <button
                     onClick={() => setEditing(g)}
-                    className="grid w-full grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 rounded-2xl border border-ink/10 bg-white px-4 py-3 text-left shadow-sm hover:border-primary/40 md:grid-cols-[2fr_1.3fr_auto_auto]"
+                    className="grid w-full grid-cols-[1fr_auto_auto] items-center gap-x-2 gap-y-1 rounded-2xl border border-ink/10 bg-white px-4 py-3 text-left shadow-sm hover:border-primary/40 md:grid-cols-[2fr_1.3fr_auto_auto_auto] md:gap-x-3"
                   >
                     <span className="min-w-0">
                       <span className="block truncate font-bold">{g.full_name}</span>
                       {g.companions && <span className="block truncate text-sm text-ink/65">avec {g.companions}</span>}
                     </span>
-                    <span className="order-3 col-span-2 text-sm text-ink/65 md:order-none md:col-span-1">
+                    <span className="order-3 col-span-3 text-sm text-ink/65 md:order-none md:col-span-1">
                       {g.phone ? formatPhone(g.phone) : ''} · {fmtDateTime(g.created_at)}
                     </span>
-                    <span className="rounded-full bg-primary/10 px-3 py-1 text-sm font-bold text-primary">
+                    {g.confirmed === false ? (
+                      <span className="whitespace-nowrap rounded-full bg-red-50 px-3 py-1 text-sm font-bold text-red-800">À valider</span>
+                    ) : (
+                      <span
+                        className={`whitespace-nowrap rounded-full px-3 py-1 text-sm font-bold ${
+                          g.table_number ? 'bg-accent/15 text-ink' : 'border border-dashed border-amber-500 text-amber-800'
+                        }`}
+                      >
+                        {tableLabel(g.table_number) ?? 'À placer'}
+                      </span>
+                    )}
+                    <span className="whitespace-nowrap rounded-full bg-primary/10 px-3 py-1 text-sm font-bold text-primary">
                       {g.party_size} pl.
                     </span>
                     <span
@@ -209,6 +269,8 @@ function Dashboard({ session, logout }: { session: string; logout: () => void })
             {!filtered.length && <p className="py-8 text-center text-ink/60">Aucun invité{query ? ' pour cette recherche' : ' pour le moment'}.</p>}
           </section>
         )}
+
+        {tab === 'invitations' && <InvitationsPanel session={session} invitations={invitations} onChanged={load} onUnauthorized={logout} />}
 
         {tab === 'messages' && (
           <section className="flex flex-col gap-3">
@@ -243,14 +305,43 @@ function Dashboard({ session, logout }: { session: string; logout: () => void })
           guest={editing === 'new' ? null : editing}
           maxPartySize={data?.settings.max_party_size ?? 2}
           onClose={() => setEditing(null)}
-          onSaved={() => {
-            setEditing(null);
+          onSaved={(keepOpen) => {
+            if (!keepOpen) setEditing(null);
             load();
           }}
           onUnauthorized={logout}
         />
       )}
     </div>
+  );
+}
+
+function FocusBanner({
+  active,
+  onToggle,
+  tone,
+  text,
+}: {
+  active: boolean;
+  onToggle: () => void;
+  tone: 'red' | 'amber';
+  text: React.ReactNode;
+}) {
+  const on = tone === 'red' ? 'border-red-400 bg-red-50 text-red-900' : 'border-amber-500 bg-amber-50 text-amber-900';
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-pressed={active}
+      className={`flex min-h-[48px] items-center justify-between gap-3 rounded-2xl border px-4 py-2 text-left text-[15px] transition ${
+        active ? on : 'border-ink/10 bg-white text-ink'
+      }`}
+    >
+      <span>{text}</span>
+      <span className="shrink-0 text-sm font-semibold text-primary underline underline-offset-4">
+        {active ? 'Voir tout le monde' : 'Afficher seulement eux'}
+      </span>
+    </button>
   );
 }
 

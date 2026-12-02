@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Guest } from '@/lib/api';
 import { formatPhone } from '@/lib/phone';
+import { tableLabel } from '@/lib/table';
 import { Icon } from '@/components/Icon';
 
 /** Recherche de secours par nom ou téléphone (téléphone déchargé, écran cassé…) */
@@ -76,9 +77,13 @@ export function ManualSearch({
                     <span className="block truncate text-lg font-bold">{g.full_name}</span>
                     <span className="block text-sm text-ink/65">
                       {g.phone ? formatPhone(g.phone) : ''}
+                      {g.table_number ? ` · ${tableLabel(g.table_number)}` : ''}
                       {g.companions ? ` · avec ${g.companions}` : ''}
                     </span>
                   </span>
+                  {g.confirmed === false ? (
+                    <span className="shrink-0 rounded-full bg-red-50 px-3 py-1 text-sm font-bold text-red-800">non validé</span>
+                  ) : (
                   <span
                     className={`shrink-0 rounded-full px-3 py-1 text-sm font-bold ${
                       done ? 'bg-amber-100 text-amber-900' : g.checked_in_count ? 'bg-amber-50 text-amber-900' : 'bg-emerald-50 text-emerald-800'
@@ -86,6 +91,7 @@ export function ManualSearch({
                   >
                     {g.checked_in_count}/{g.party_size}
                   </span>
+                  )}
                 </button>
               </li>
             );

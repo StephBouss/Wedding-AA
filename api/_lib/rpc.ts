@@ -13,7 +13,8 @@
 
 const FUNCTIONS: Record<string, Record<string, string>> = {
   get_public_status: {},
-  register_guest: { p_full_name: 'text', p_phone: 'text', p_party_size: 'int', p_companions: 'text', p_message: 'text', p_website: 'text' },
+  register_guest: { p_full_name: 'text', p_phone: 'text', p_party_size: 'int', p_companions: 'text', p_message: 'text', p_website: 'text', p_invite_code: 'text' },
+  get_invitation: { p_code: 'text' },
   get_ticket: { p_token: 'text' },
   find_ticket_by_phone: { p_phone: 'text' },
   staff_login: { p_role: 'text', p_pin: 'text' },
@@ -25,7 +26,7 @@ const FUNCTIONS: Record<string, Record<string, string>> = {
   get_live_stats: { p_session: 'text' },
   hostess_snapshot: { p_session: 'text' },
   admin_overview: { p_session: 'text' },
-  admin_add_guest: { p_session: 'text', p_full_name: 'text', p_phone: 'text', p_party_size: 'int', p_companions: 'text' },
+  admin_add_guest: { p_session: 'text', p_full_name: 'text', p_phone: 'text', p_party_size: 'int', p_companions: 'text', p_table_number: 'text' },
   admin_update_guest: {
     p_session: 'text',
     p_id: 'uuid',
@@ -34,7 +35,11 @@ const FUNCTIONS: Record<string, Record<string, string>> = {
     p_party_size: 'int',
     p_companions: 'text',
     p_checked_in_count: 'int',
+    p_table_number: 'text',
+    p_confirmed: 'boolean',
   },
+  admin_create_invitation: { p_session: 'text', p_label: 'text' },
+  admin_delete_invitation: { p_session: 'text', p_id: 'uuid' },
   admin_delete_guest: { p_session: 'text', p_id: 'uuid' },
   admin_update_settings: { p_session: 'text', p_capacity: 'int', p_max_party_size: 'int', p_rsvp_open: 'boolean', p_rsvp_deadline: 'timestamptz' },
 };

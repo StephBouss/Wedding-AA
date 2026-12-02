@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useLocation, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { toPng } from 'html-to-image';
 import { wedding } from '@/config/wedding';
 import { api, errorMessage, type Ticket } from '@/lib/api';
@@ -10,6 +10,7 @@ import { Spinner } from '@/components/Spinner';
 import { Icon } from '@/components/Icon';
 import { Countdown } from '../invitation/Countdown';
 import { TicketCard } from './TicketCard';
+import { Congrats } from './Congrats';
 
 const isIOS = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
@@ -24,7 +25,13 @@ const slug = (s: string) =>
 export default function TicketPage() {
   const { token = '' } = useParams();
   const location = useLocation();
-  const fresh = (location.state as { fresh?: boolean } | null)?.fresh;
+  const navigate = useNavigate();
+  // Arrivée juste après l'inscription : on affiche les félicitations une seule fois
+  const [showCongrats, setShowCongrats] = useState(() => !!(location.state as { fresh?: boolean } | null)?.fresh);
+  const closeCongrats = () => {
+    setShowCongrats(false);
+    navigate(location.pathname, { replace: true, state: null }); // pas de nouvel affichage si la page est rechargée
+  };
 
   const [ticket, setTicket] = useState<Ticket | null>(null);
   const [state, setState] = useState<'loading' | 'ok' | 'notfound' | 'error'>('loading');
@@ -53,6 +60,24 @@ export default function TicketPage() {
       });
   };
   useEffect(load, [token]);
+
+  // En attente de validation : on vérifie régulièrement, et au retour sur la page
+  const waiting = state === 'ok' && ticket?.confirmed === false;
+  useEffect(() => {
+    if (!waiting) return;
+    const refresh = () =>
+      api
+        .getTicket(token)
+        .then((t) => t && setTicket(t))
+        .catch(() => {}); // hors ligne : on garde l'affichage actuel
+    const onVis = () => document.visibilityState === 'visible' && refresh();
+    document.addEventListener('visibilitychange', onVis);
+    const t = setInterval(refresh, 60_000);
+    return () => {
+      document.removeEventListener('visibilitychange', onVis);
+      clearInterval(t);
+    };
+  }, [waiting, token]);
 
   async function download() {
     if (!cardRef.current || !ticket) return;
@@ -121,29 +146,43 @@ export default function TicketPage() {
   }
 
   const used = ticket.checked_in_count >= ticket.party_size;
+  const confirmed = ticket.confirmed !== false;
 
   return (
     <main className="velvet min-h-dvh"><div className="container-page flex flex-col gap-4 py-6 pb-[calc(2rem+env(safe-area-inset-bottom))]">
-      {fresh && (
-        <p className="alert-success pop text-center" role="status">
-          🎉 Inscription confirmée ! Voici votre billet. Téléchargez-le pour le garder.
-        </p>
+      {showCongrats && <Congrats name={ticket.full_name} onClose={closeCongrats} />}
+      {used && confirmed && <p className="alert-info text-center">Ce billet a déjà été utilisé à l'entrée. Bonne fête !</p>}
+      {!confirmed && (
+        <div className="mx-auto flex w-full max-w-[400px] flex-col gap-3 rounded-3xl border border-accent/50 bg-white/5 px-5 py-4 text-center">
+          <p className="font-serif text-[21px] italic leading-snug text-cream">Votre réservation est bien enregistrée.</p>
+          <p className="font-sans text-[15px] leading-relaxed text-cream/80">
+            Les mariés vont valider votre billet et vous attribuer votre table. Vous recevrez la confirmation sur WhatsApp, et votre QR
+            code apparaîtra sur cette page.
+          </p>
+          <button type="button" className="btn min-h-[48px] border border-accent/70 text-cream hover:bg-white/5" onClick={load}>
+            Actualiser
+          </button>
+        </div>
       )}
-      {used && <p className="alert-info text-center">Ce billet a déjà été utilisé à l'entrée. Bonne fête !</p>}
 
       <div className="mx-auto w-full max-w-[400px]">
         <TicketCard ref={cardRef} token={token} ticket={ticket} />
       </div>
 
       <div className="mx-auto flex w-full max-w-[400px] flex-col gap-3">
-        <button className="btn-gold text-lg" onClick={download} disabled={exporting}>
-          <Icon name="download" className="h-6 w-6" />
-          {exporting ? 'Création de l’image…' : 'Télécharger mon billet'}
-        </button>
-        <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="btn bg-[#1F8F4E] text-white shadow-lg hover:bg-[#1a7a43]">
-          <Icon name="whatsapp" className="h-6 w-6" />
-          Partager sur WhatsApp
-        </a>
+        {/* Pas de billet à télécharger tant qu'il n'est pas validé */}
+        {confirmed && (
+          <>
+            <button className="btn-gold text-lg" onClick={download} disabled={exporting}>
+              <Icon name="download" className="h-6 w-6" />
+              {exporting ? 'Création de l’image…' : 'Télécharger mon billet'}
+            </button>
+            <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="btn bg-[#1F8F4E] text-white shadow-lg hover:bg-[#1a7a43]">
+              <Icon name="whatsapp" className="h-6 w-6" />
+              Partager sur WhatsApp
+            </a>
+          </>
+        )}
         {/* Itinéraire principal : le lieu où le billet est contrôlé ; les autres en lien */}
         <a
           href={mapsDirectionsUrl(ticketMoment.place)}

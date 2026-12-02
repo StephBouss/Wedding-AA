@@ -1,6 +1,14 @@
 import { useEffect, useState } from 'react';
 import type { Guest, ScanStatus } from '@/lib/api';
 import { fmtTime } from '@/lib/event';
+import { tableLabel } from '@/lib/table';
+
+/** Table de l'invité, en grand : l'hôtesse peut l'y conduire tout de suite */
+function TableBadge({ table }: { table?: string | null }) {
+  const label = tableLabel(table);
+  if (!label) return null;
+  return <p className="inline-flex self-center rounded-full bg-white/90 px-5 py-1.5 text-2xl font-extrabold text-ink shadow">{label}</p>;
+}
 
 export type PanelState =
   | { kind: 'loading' }
@@ -12,7 +20,7 @@ const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : 
 
 /**
  * Résultat du scan, en très grand :
- * vert = valide · orange = déjà scanné · rouge = invalide
+ * vert = valide · orange = déjà scanné · rouge = invalide ou non validé
  */
 export function ResultPanel({
   state,
@@ -60,6 +68,7 @@ export function ResultPanel({
         <Mark>✓</Mark>
         <Big>Entrée validée</Big>
         <p className="text-3xl font-bold">{state.guest.full_name}</p>
+        <TableBadge table={state.guest.table_number} />
         <p className="text-2xl">{plural(state.count, 'personne entre', 'personnes entrent')}</p>
         {state.guest.remaining > 0 && <p className="text-lg opacity-90">Reste {plural(state.guest.remaining, 'place', 'places')} pour plus tard</p>}
         {state.queued && <Badge>Enregistré hors ligne — sera synchronisé</Badge>}
@@ -82,6 +91,20 @@ export function ResultPanel({
     );
   }
 
+  // Inscrit mais pas encore validé par les mariés : pas d'entrée
+  if (status === 'pending') {
+    return (
+      <Shell tone="red" onClose={onClose}>
+        <Mark>!</Mark>
+        <Big>Billet non validé</Big>
+        <p className="break-words text-[30px] font-extrabold leading-tight">{guest.full_name}</p>
+        <p className="text-xl">Les mariés n’ont pas encore validé ce billet. Appelez un responsable avant de laisser entrer.</p>
+        {offline && <Badge>Vérifié hors ligne — liste locale</Badge>}
+        <CloseButton onClose={onClose} />
+      </Shell>
+    );
+  }
+
   const canAdmit = guest.remaining > 0;
   const tone = status === 'valid' ? 'green' : 'orange';
 
@@ -91,6 +114,7 @@ export function ResultPanel({
       <Big>{status === 'valid' ? 'Billet valide' : 'Déjà scanné'}</Big>
       <p className="break-words text-[34px] font-extrabold leading-tight">{guest.full_name}</p>
       {guest.companions && <p className="text-lg opacity-90">avec {guest.companions}</p>}
+      <TableBadge table={guest.table_number} />
       <p className="text-2xl font-semibold">{plural(guest.party_size, 'personne', 'personnes')}</p>
 
       {status !== 'valid' && (

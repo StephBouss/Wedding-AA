@@ -156,6 +156,15 @@
   opacity: 0.45;
 }
 
+/* Confettis or (félicitations) : invisibles si l'animation est désactivée */
+.confetti {
+  position: absolute;
+  left: 50%;
+  top: 22%;
+  background-image: var(--foil);
+  opacity: 0;
+}
+
 /*
  * Animations. Toutes sont désactivées si l'appareil demande moins de mouvement.
  *  - ouverture : l'arche monte, la photo se pose, les prénoms s'écrivent en or,
@@ -183,6 +192,22 @@
   }
   .tick {
     animation: tick 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .confetti {
+    animation: confetti 2.4s var(--d, 0s) cubic-bezier(0.12, 0.65, 0.3, 1) both;
+  }
+  @keyframes confetti {
+    0% {
+      opacity: 1;
+      transform: translate(-50%, -50%) rotate(0deg) scale(0.3);
+    }
+    70% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))) rotate(var(--r)) scale(1);
+    }
   }
   @keyframes reveal-arch {
     from {

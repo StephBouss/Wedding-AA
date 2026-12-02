@@ -1,11 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { wedding } from '@/config/wedding';
 import { api, errorMessage, type PublicStatus } from '@/lib/api';
 import { normalizePhone } from '@/lib/phone';
 import { KEYS, storage } from '@/lib/storage';
 import { fmtDateTime } from '@/lib/event';
 import { Spinner } from '@/components/Spinner';
+import { Icon } from '@/components/Icon';
 
 const CLOSED_MESSAGES: Record<NonNullable<PublicStatus['reason']>, string> = {
   closed: 'Les inscriptions sont fermées. Pour toute question, contactez directement les mariés.',
@@ -13,19 +13,16 @@ const CLOSED_MESSAGES: Record<NonNullable<PublicStatus['reason']>, string> = {
   full: 'Toutes les places ont été réservées. Merci de votre compréhension !',
 };
 
-const PARTY_LABELS: Record<number, string> = { 1: 'Place unique', 2: 'Deux places' };
-
 type Errors = Partial<Record<'fullName' | 'phone' | 'form', string>>;
 
-export function RsvpForm() {
+/** Formulaire d'inscription, ouvert par un lien d'invitation personnel */
+export function RsvpForm({ inviteCode, onInviteUsed }: { inviteCode: string; onInviteUsed: () => void }) {
   const navigate = useNavigate();
   const [status, setStatus] = useState<PublicStatus | null>(null);
   const [statusLoaded, setStatusLoaded] = useState(false);
 
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
-  const [partySize, setPartySize] = useState(1);
-  const [companions, setCompanions] = useState('');
   const [message, setMessage] = useState('');
   const [website, setWebsite] = useState(''); // honeypot
 
@@ -40,9 +37,6 @@ export function RsvpForm() {
       .catch(() => setStatus(null)) // hors ligne : on affiche quand même le formulaire, le serveur tranchera
       .finally(() => setStatusLoaded(true));
   }, []);
-
-  const maxParty = status?.max_party_size ?? wedding.rsvp.maxPartySize;
-  const partyOptions = Array.from({ length: maxParty }, (_, i) => i + 1);
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -64,7 +58,7 @@ export function RsvpForm() {
 
     setPending(true);
     try {
-      const r = await api.register({ fullName, phone: normalized!, partySize, companions, message, website });
+      const r = await api.register({ inviteCode, fullName, phone: normalized!, message, website });
       switch (r.status) {
         case 'ok':
           storage.set(KEYS.ticket, r.token);
@@ -73,13 +67,14 @@ export function RsvpForm() {
         case 'duplicate':
           setDuplicate(true);
           break;
+        case 'invite_used':
+          onInviteUsed(); // quelqu'un vient de s'inscrire avec ce lien
+          return;
+        case 'invalid_invite':
+          setErrors({ form: 'Ce lien d’invitation n’est plus valide. Demandez aux mariés de vous en envoyer un nouveau.' });
+          break;
         case 'full':
-          setErrors({
-            form:
-              r.remaining > 0
-                ? `Il ne reste que ${r.remaining} place${r.remaining > 1 ? 's' : ''}. Réduisez le nombre de personnes.`
-                : CLOSED_MESSAGES.full,
-          });
+          setErrors({ form: CLOSED_MESSAGES.full });
           break;
         case 'closed':
         case 'deadline': {
@@ -191,49 +186,14 @@ export function RsvpForm() {
         </p>
       </div>
 
-      <fieldset>
-        <legend className="label">
-          Nombre de personnes <span className="text-red-700">*</span>
-        </legend>
-        <div className="grid grid-cols-2 gap-3">
-          {partyOptions.map((n) => (
-            <label
-              key={n}
-              className={`flex min-h-[76px] cursor-pointer flex-col items-center justify-center rounded-2xl border-2 px-2 text-center transition ${
-                partySize === n ? 'border-accent bg-night text-cream shadow-lg shadow-night/30' : 'border-ink/15 bg-white text-ink'
-              }`}
-            >
-              <input
-                type="radio"
-                name="partySize"
-                value={n}
-                checked={partySize === n}
-                onChange={() => setPartySize(n)}
-                className="sr-only"
-              />
-              <span className="font-engraved text-[30px] font-semibold leading-none">{n}</span>
-              <span className="mt-1 text-sm font-medium">{PARTY_LABELS[n] ?? `${n} places`}</span>
-            </label>
-          ))}
-        </div>
-      </fieldset>
-
-      {partySize > 1 && (
-        <div className="pop">
-          <label htmlFor="companions" className="label">
-            {partySize === 2 ? 'Nom de votre accompagnant(e)' : 'Noms des accompagnants'}{' '}
-            <span className="font-normal text-ink/60">(facultatif)</span>
-          </label>
-          <input
-            id="companions"
-            className="input"
-            maxLength={300}
-            value={companions}
-            onChange={(e) => setCompanions(e.target.value)}
-            autoCapitalize="words"
-          />
-        </div>
-      )}
+      {/* Le nombre de places n'est pas choisi ici : les mariés l'ajustent eux-mêmes */}
+      <p className="flex items-start gap-3 rounded-2xl border border-accent/40 bg-accent/5 px-4 py-3 text-left text-[15px] leading-snug text-ink/85">
+        <Icon name="ticket" className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
+        <span>
+          Votre billet est nominatif. Après votre réponse, les mariés le valident et vous attribuent votre table et le nombre de places
+          (si vous venez accompagné(e)). Vous recevrez la confirmation sur WhatsApp.
+        </span>
+      </p>
 
       <div>
         <label htmlFor="message" className="label">

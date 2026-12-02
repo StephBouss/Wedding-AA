@@ -55,9 +55,9 @@ export const wedding = {
     {
       id: 'soiree',
       title: 'Soirée',
-      startISO: '2026-12-25T20:00:00+01:00',
+      startISO: '2026-12-25T19:00:00+01:00',
       durationHours: 6,
-      /** « à partir de 20 h » */
+      /** « à partir de 19 h » */
       fromTime: true,
       ticketEntry: true,
       place: {

@@ -23,6 +23,16 @@ export async function createDemoExec({ seed = true } = {}) {
         i % 3 ? null : 'Tous nos vœux de bonheur !',
       ]);
     }
+    // 4 billets validés avec une table, les 2 derniers en attente de validation
+    await db.exec(`
+      update public.guests g set confirmed_at = now(), table_number = t.n
+        from (values ('Jean Mba', '1'), ('Marie Nzé', '1'), ('Paul Ondo', '2'), ('Sylvie Obame', 'Honneur')) t(name, n)
+       where g.full_name = t.name;
+      -- liens d'invitation de démo : /i/demo-lien-libre (libre) et un lien déjà utilisé
+      insert into public.invitations (code, label) values ('demo-lien-libre', 'Invité démo');
+      insert into public.invitations (code, label, used_at, guest_id)
+        select 'demo-lien-utilise', 'Clarisse', now(), id from public.guests where full_name = 'Clarisse Moussavou';
+    `);
   }
 
   // PGlite n'a qu'une connexion : on sérialise les appels

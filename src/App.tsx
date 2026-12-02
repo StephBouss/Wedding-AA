@@ -14,6 +14,8 @@ export default function App() {
     <Suspense fallback={<Spinner full />}>
       <Routes>
         <Route path="/" element={<InvitationPage />} />
+        {/* lien d'invitation personnel, à usage unique */}
+        <Route path="/i/:code" element={<InvitationPage />} />
         <Route path="/billet/:token" element={<TicketPage />} />
         <Route path="/retrouver" element={<FindTicketPage />} />
         <Route path="/scan" element={<ScanPage />} />

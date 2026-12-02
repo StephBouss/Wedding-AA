@@ -4,20 +4,22 @@ Application web mobile-first de billets pour le **mariage civil du vendredi 25 d
 
 Le parcours :
 
-1. Les invités reçoivent un lien sur WhatsApp.
-2. Ils découvrent l'invitation (compte à rebours, carte, itinéraire, dress code).
-3. Ils s'inscrivent (place unique ou deux places).
-4. Ils obtiennent un billet avec QR code.
+1. Les mariés créent, dans `/admin` > Liens, un **lien d'invitation personnel** par invité et l'envoient sur WhatsApp. Chaque lien ne sert qu'à **une seule** inscription : transféré après usage, il ne donne accès ni au formulaire ni au billet.
+2. L'invité découvre l'invitation (compte à rebours, carte, itinéraire, dress code) et confirme sa présence (nom, téléphone, petit mot). Il ne choisit pas le nombre de places.
+3. Sa réservation est **en attente** : son billet n'a pas encore de QR code.
+4. Les mariés lui attribuent une **table** et le **nombre de places** (1 ou 2), puis valident. Un bouton ouvre WhatsApp sur le numéro de l'invité avec le message de confirmation prêt (table, places, programme, lien du billet).
+5. L'invité ouvre son billet : QR code, table et places, téléchargeable en image.
 
 Le jour J, les hôtesses scannent les QR codes. Les mariés suivent tout depuis un tableau de bord.
 
 | Page | Pour qui | Contenu |
 |---|---|---|
-| `/` | Invités | Invitation, compte à rebours, lieu + itinéraire, dress code, agenda, inscription |
+| `/` | Tous | Invitation, compte à rebours, lieu + itinéraire, dress code, agenda (sans formulaire) |
+| `/i/<code>` | Invités | Lien d'invitation personnel : l'invitation + le formulaire, utilisable une fois |
 | `/billet/<jeton>` | Invités | Billet + QR code, téléchargement PNG, partage WhatsApp |
 | `/retrouver` | Invités | Retrouver son billet avec son numéro |
 | `/scan` | Hôtesses (PIN) | Scanner caméra, arrivées partielles, recherche manuelle, mode hors ligne |
-| `/admin` | Mariés (PIN) | Statistiques, liste des invités, messages, réglages, export CSV |
+| `/admin` | Mariés (PIN) | Statistiques, liens d'invitation, validation des billets (table, places), messages, réglages, export CSV |
 
 **Stack** : React, Vite, TypeScript et Tailwind CSS. La base est **Neon** (Postgres). L'API est une fonction serverless **Vercel** (`/api/rpc`).
 
@@ -67,7 +69,7 @@ Autres commandes :
 | Heure | Moment | Lieu |
 |---|---|---|
 | 15 h | Cérémonie civile | État civil d'Angondjé (Angondjé Château, route du Cap Caravane), Akanda |
-| à partir de 20 h | Soirée, **billet contrôlé à l'entrée** | Salle Le Kevazingo (à côté du Stade), Akanda |
+| à partir de 19 h | Soirée, **billet contrôlé à l'entrée** | Salle Le Kevazingo (à côté du Stade), Akanda |
 
 Le compte à rebours vise la cérémonie de 15 h. Le moment marqué `ticketEntry: true` (la soirée) est celui où les hôtesses scannent les billets. Le bouton « Ajouter à mon agenda » crée les deux événements.
 
@@ -143,7 +145,7 @@ Pour changer la photo, remplacez `couple.webp` en gardant le même nom. Prenez u
 3. Déployez. HTTPS est fourni par Vercel, ce qui est **indispensable pour la caméra du scanner**.
 4. Vérifiez sur l'URL de production :
    - la page s'affiche ;
-   - une inscription de test fonctionne (supprimez-la ensuite dans `/admin`) ;
+   - un lien de test créé dans `/admin` > Liens permet une inscription, puis affiche « déjà utilisé » (supprimez l'invité de test ensuite) ;
    - `/scan` accepte le PIN.
 5. **Testez l'aperçu WhatsApp** : envoyez-vous le lien. L'image `og.jpg` et le titre doivent apparaître. Si l'aperçu est vide, vérifiez `VITE_SITE_URL`, puis redéployez.
 
@@ -187,7 +189,8 @@ Les compteurs « entrés / réservés » sont affichés en haut de l'écran du s
 ## 6. Tableau de bord des mariés (`/admin`)
 
 - **Statistiques** : inscriptions (uniques / doubles), places réservées, capacité restante, personnes arrivées. Rafraîchissement toutes les 30 s.
-- **Invités** : recherche, tri, ajout manuel (même inscriptions fermées), modification (places, entrées), suppression. On peut aussi ouvrir le billet d'un invité pour le lui renvoyer.
+- **Liens** : créer un lien d'invitation par invité (« Pour qui ? »), l'envoyer par WhatsApp, le partager ou le copier ; voir qui a utilisé quel lien ; supprimer un lien encore libre.
+- **Invités** : bandeau « N réservations à valider ». Ouvrir une réservation, choisir la table et « Billet valable pour 1 / 2 personnes », puis **Valider le billet** (une table est obligatoire). L'écran suivant ouvre WhatsApp avec le message de confirmation, ou le copie pour un SMS. Aussi : recherche (nom, table, téléphone), tri par table, ajout manuel (billet validé d'office), modification, « Renvoyer le billet sur WhatsApp », suppression.
 - **Messages** : les mots laissés par les invités.
 - **Réglages** : ouvrir / fermer les inscriptions, capacité, places max par billet, date limite.
 - **Export CSV** : compatible Excel (accents et séparateur `;`), avec le lien du billet de chaque invité.
@@ -200,7 +203,10 @@ Les compteurs « entrés / réservés » sont affichés en haut de l'écran du s
 
 | Test | Résultat |
 |---|---|
-| Inscription (1 et 2 places) → redirection vers le billet, jeton mémorisé | ✅ |
+| Inscription uniquement par lien personnel ; lien utilisé ou inconnu → aucun formulaire ni billet | ✅ |
+| Inscription → félicitations, billet « en attente » sans QR code | ✅ |
+| Admin : validation (table obligatoire, 1 ou 2 places) → QR code actif, message WhatsApp prêt | ✅ |
+| Billet en attente scanné → « Billet non validé », entrée refusée (aussi hors ligne) | ✅ |
 | Doublon de téléphone, même écrit autrement (`074…` / `+241 74…`) → « Retrouver mon billet » | ✅ |
 | Capacité atteinte (globale, ou « il ne reste qu'1 place ») | ✅ |
 | Inscriptions fermées / date limite dépassée | ✅ |

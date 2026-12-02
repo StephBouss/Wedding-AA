@@ -47,7 +47,7 @@ const admin = (sql, p) => db.query(sql, p); // superuser (équivalent SQL Editor
 
 // --- Sécurité : aucun accès direct ---------------------------------------
 console.log('\nSécurité');
-for (const t of ['guests', 'settings', 'checkins', 'staff_sessions', 'rate_limits']) {
+for (const t of ['guests', 'settings', 'checkins', 'staff_sessions', 'rate_limits', 'invitations']) {
   ok(`anon ne peut pas lire ${t}`, (await throws(() => asAnon(`select * from public.${t}`)))?.includes('permission denied'));
 }
 ok('anon ne peut pas écrire dans guests',
@@ -65,31 +65,67 @@ const cases = [
 ];
 for (const [i, o] of cases) ok(`${i} → ${o}`, (await norm(i)) === o, `(obtenu ${await norm(i)})`);
 
+// --- Invitations -----------------------------------------------------------
+console.log('\nInvitations');
+// lien créé directement en base (la fonction admin est testée plus bas)
+const invite = async (label = null) =>
+  (await admin(`insert into public.invitations (code, label) values (private.random_token(16), $1) returning code`, [label])).rows[0].code;
+const inviteJean = await invite('Famille Mba');
+ok('code d’invitation URL-safe, 22 caractères', /^[A-Za-z0-9_-]{22}$/.test(inviteJean), inviteJean);
+let r = await rpc('get_invitation', [inviteJean]);
+ok('lien libre', r.status === 'ok' && !JSON.stringify(r).includes('Mba'), JSON.stringify(r));
+r = await rpc('get_invitation', ['lien-bidon']);
+ok('lien inconnu', r.status === 'invalid');
+r = await rpc('register_guest', ['Sans Lien', '066000010', 1, null, null, null]);
+ok('inscription sans lien refusée', r.status === 'invalid_invite', JSON.stringify(r));
+r = await rpc('register_guest', ['Faux Lien', '066000011', 1, null, null, null, 'lien-bidon']);
+ok('inscription avec un faux lien refusée', r.status === 'invalid_invite');
+
 // --- Inscription -----------------------------------------------------------
 console.log('\nInscription');
-let r = await rpc('register_guest', ['Jean Mba', '077 12 34 56', 2, 'Marie Mba', 'Félicitations !', null]);
+r = await rpc('register_guest', ['Jean Mba', '077 12 34 56', 2, 'Marie Mba', 'Félicitations !', null, inviteJean]);
 ok('inscription valide', r.status === 'ok' && r.token?.length >= 32, JSON.stringify(r));
 const token1 = r.token;
 ok('jeton URL-safe', /^[A-Za-z0-9_-]+$/.test(token1));
+// L'invité ne choisit plus le nombre de places : toujours 1, sans accompagnant
+let g1 = (await admin('select party_size, companions from public.guests where token = $1', [token1])).rows[0];
+ok('inscription : 1 place imposée (2 demandées)', g1.party_size === 1 && g1.companions === null, JSON.stringify(g1));
 
-r = await rpc('register_guest', ['Autre Nom', '+241 77 12 34 56', 1, null, null, null]);
+// Le lien est consommé : transféré, il ne sert plus à rien
+r = await rpc('get_invitation', [inviteJean]);
+ok('lien utilisé', r.status === 'used', JSON.stringify(r));
+r = await rpc('register_guest', ['Ami De Jean', '066000012', 1, null, null, null, inviteJean]);
+ok('lien déjà utilisé : 2e inscription refusée', r.status === 'invite_used', JSON.stringify(r));
+ok('lien déjà utilisé : ne révèle aucun billet', !JSON.stringify(r).includes(token1));
+const inv1 = (await admin('select i.used_at, g.token from public.invitations i join public.guests g on g.id = i.guest_id where i.code = $1', [inviteJean])).rows[0];
+ok('lien rattaché à l’invité inscrit', inv1?.token === token1 && inv1.used_at);
+
+// En attente tant que l'admin n'a pas validé
+r = await rpc('get_ticket', [token1]);
+ok('billet en attente de validation', r.confirmed === false, JSON.stringify(r));
+
+// … c'est l'administrateur qui passe le billet à 2 places et le valide
+await admin('update public.guests set party_size = 2, companions = $2, confirmed_at = now() where token = $1', [token1, 'Marie Mba']); // (fonction admin testée plus bas)
+
+r = await rpc('register_guest', ['Autre Nom', '+241 77 12 34 56', 1, null, null, null, await invite()]);
 ok('doublon de téléphone (autre format) refusé', r.status === 'duplicate', JSON.stringify(r));
-r = await rpc('register_guest', ['Robot', '066000000', 1, null, null, 'http://spam']);
+r = await rpc('register_guest', ['Robot', '066000000', 1, null, null, 'http://spam', await invite()]);
 ok('honeypot rempli refusé', r.status === 'invalid');
-r = await rpc('register_guest', ['Trop Nombreux', '066000001', 3, null, null, null]);
-ok('3 places refusées (max 2)', r.status === 'invalid' && r.field === 'party_size');
-r = await rpc('register_guest', ['Mauvais Num', '12345', 1, null, null, null]);
+const inviteDup = await invite();
+r = await rpc('register_guest', ['Nouveau Lien', '+241 77 12 34 56', 1, null, null, null, inviteDup]);
+ok('doublon : le lien n’est pas consommé', r.status === 'duplicate' && (await rpc('get_invitation', [inviteDup])).status === 'ok');
+r = await rpc('register_guest', ['Mauvais Num', '12345', 1, null, null, null, await invite()]);
 ok('téléphone invalide refusé', r.status === 'invalid_phone');
-r = await rpc('register_guest', ['A', '066000002', 1, null, null, null]);
+r = await rpc('register_guest', ['A', '066000002', 1, null, null, null, await invite()]);
 ok('nom trop court refusé', r.status === 'invalid');
 
 // Capacité
 await admin(`update public.settings set capacity = 3`); // 2 déjà réservées → reste 1
-r = await rpc('register_guest', ['Couple Plein', '066000003', 2, null, null, null]);
-ok('capacité : 2 places refusées quand il en reste 1', r.status === 'full' && r.remaining === 1, JSON.stringify(r));
-r = await rpc('register_guest', ['Solo Ok', '066000004', 1, null, null, null]);
-ok('capacité : 1 place acceptée', r.status === 'ok');
+r = await rpc('register_guest', ['Solo Ok', '066000004', 3, null, null, null, await invite()]);
+ok('capacité : la dernière place est accordée (3 demandées → 1)', r.status === 'ok', JSON.stringify(r));
 const tokenSolo = r.token;
+r = await rpc('register_guest', ['Couple Plein', '066000003', 2, null, null, null, await invite()]);
+ok('capacité : complet, inscription refusée', r.status === 'full' && r.remaining === 0, JSON.stringify(r));
 r = await rpc('get_public_status');
 ok('statut public : complet', r.accepting === false && r.reason === 'full' && r.remaining === 0, JSON.stringify(r));
 ok('statut public : aucune donnée personnelle', !JSON.stringify(r).includes('Mba'));
@@ -97,10 +133,10 @@ await admin(`update public.settings set capacity = 300`);
 
 // Fermeture / date limite
 await admin(`update public.settings set rsvp_open = false`);
-r = await rpc('register_guest', ['Ferme Test', '066000005', 1, null, null, null]);
+r = await rpc('register_guest', ['Ferme Test', '066000005', 1, null, null, null, await invite()]);
 ok('inscriptions fermées', r.status === 'closed');
 await admin(`update public.settings set rsvp_open = true, rsvp_deadline = now() - interval '1 minute'`);
-r = await rpc('register_guest', ['Tard Test', '066000006', 1, null, null, null]);
+r = await rpc('register_guest', ['Tard Test', '066000006', 1, null, null, null, await invite()]);
 ok('date limite dépassée', r.status === 'deadline');
 await admin(`update public.settings set rsvp_deadline = now() + interval '10 days'`);
 
@@ -139,6 +175,15 @@ ok('admin_overview avec session hôtesse refusé', (await throws(() => rpc('admi
 
 // --- Scan & entrées --------------------------------------------------------
 console.log('\nScanner');
+// Billet pas encore validé par les mariés : refusé à l'entrée
+r = await rpc('scan_ticket', [tokenSolo, hs]);
+ok('scan d’un billet en attente', r.status === 'pending' && r.guest.confirmed === false, JSON.stringify(r));
+r = await rpc('check_in', [tokenSolo, hs, 1, null, null]);
+ok('entrée refusée pour un billet en attente', r.status === 'pending' && r.guest.checked_in_count === 0, JSON.stringify(r));
+r = await rpc('hostess_snapshot', [hs]);
+ok('liste hors ligne : statut de validation', r.guests.find((g) => g.token === tokenSolo)?.confirmed === false);
+await admin('update public.guests set confirmed_at = now() where token = $1', [tokenSolo]);
+
 r = await rpc('scan_ticket', [token1, hs]);
 ok('scan valide', r.status === 'valid' && r.guest.full_name === 'Jean Mba' && r.guest.party_size === 2);
 r = await rpc('scan_ticket', ['inconnu', hs]);
@@ -191,6 +236,59 @@ r = await rpc('admin_update_guest', [as, jean.id, 'Jean-Pierre Mba', '077123456'
 ok('modification invité', r.status === 'ok');
 r = await rpc('admin_add_guest', [as, 'Ajout Admin', '062123456', 2, null]);
 ok('ajout par admin', r.status === 'ok');
+ok('ajout par admin : billet validé d’office', (await rpc('get_ticket', [r.token])).confirmed === true);
+ok('liste admin : libellé de l’invitation utilisée',
+  (await rpc('admin_overview', [as])).guests.find((g) => g.id === jean.id)?.invitation_label === 'Famille Mba');
+
+// Validation d'une inscription par l'admin
+r = await rpc('register_guest', ['Paul Nze', '066000020', 1, null, null, null, await invite()]);
+const tokenPaul = r.token;
+const paul = (await rpc('admin_overview', [as])).guests.find((g) => g.token === tokenPaul);
+ok('nouvelle inscription en attente côté admin', paul && paul.confirmed === false && paul.confirmed_at === null);
+r = await rpc('admin_update_guest', [as, paul.id, 'Paul Nze', '066000020', 2, null, 0, '  ', true]);
+ok('validation sans table refusée', r.status === 'invalid' && r.field === 'table_number', JSON.stringify(r));
+ok('… et le billet reste en attente', (await rpc('get_ticket', [tokenPaul])).confirmed === false);
+r = await rpc('admin_update_guest', [as, paul.id, 'Paul Nze', '066000020', 2, null, 0, '3', true]);
+let tp = await rpc('get_ticket', [tokenPaul]);
+ok('validation avec table et 2 places', r.status === 'ok' && tp.confirmed && tp.table_number === '3' && tp.party_size === 2, JSON.stringify(tp));
+ok('billet validé : scan valide', (await rpc('scan_ticket', [tokenPaul, hs])).status === 'valid');
+r = await rpc('admin_update_guest', [as, paul.id, 'Paul Nze', '066000020', 2, null, 0, '4']);
+ok('modification sans p_confirmed : reste validé', (await rpc('get_ticket', [tokenPaul])).confirmed === true);
+r = await rpc('admin_update_guest', [as, paul.id, 'Paul Nze', '066000020', 2, null, 0, '4', false]);
+ok('remise en attente', (await rpc('get_ticket', [tokenPaul])).confirmed === false);
+
+// Liens d'invitation
+r = await rpc('admin_create_invitation', [as, '  Tante   Marie ']);
+ok('création d’un lien', r.status === 'ok' && r.invitation.label === 'Tante Marie' && /^[A-Za-z0-9_-]{22}$/.test(r.invitation.code), JSON.stringify(r));
+const invMarie = r.invitation;
+ok('nouveau lien utilisable', (await rpc('get_invitation', [invMarie.code])).status === 'ok');
+r = await rpc('admin_create_invitation', [as, 'x'.repeat(81)]);
+ok('libellé trop long refusé', r.status === 'invalid' && r.field === 'label');
+ok('une hôtesse ne peut pas créer de lien', (await throws(() => rpc('admin_create_invitation', [hs, 'X'])))?.includes('unauthorized'));
+ok('liens dans la liste admin', (await rpc('admin_overview', [as])).invitations.some((i) => i.id === invMarie.id && !i.used_at));
+const usedInv = (await rpc('admin_overview', [as])).invitations.find((i) => i.guest_id === jean.id);
+ok('lien utilisé : nom de l’invité', usedInv?.guest_name === 'Jean-Pierre Mba' && usedInv.used_at, JSON.stringify(usedInv));
+r = await rpc('admin_delete_invitation', [as, usedInv.id]);
+ok('lien utilisé : suppression refusée', r.status === 'used');
+r = await rpc('admin_delete_invitation', [as, invMarie.id]);
+ok('lien libre révoqué', r.status === 'ok' && (await rpc('get_invitation', [invMarie.code])).status === 'invalid');
+
+// Numéro de table, attribué par l'admin
+r = await rpc('admin_update_guest', [as, jean.id, 'Jean-Pierre Mba', '077123456', 2, 'Marie Mba', 0, '  12 ']);
+ok('table attribuée', r.status === 'ok');
+r = await rpc('get_ticket', [token1]);
+ok('table visible sur le billet (espaces retirés)', r.table_number === '12' && r.party_size === 2, JSON.stringify(r));
+r = await rpc('admin_overview', [as]);
+ok('table dans la liste admin', r.guests.find((g) => g.id === jean.id)?.table_number === '12');
+r = await rpc('admin_update_guest', [as, jean.id, 'Jean-Pierre Mba', '077123456', 2, 'Marie Mba', 0, 'x'.repeat(31)]);
+ok('table trop longue refusée', r.status === 'invalid' && r.field === 'table_number');
+r = await rpc('admin_add_guest', [as, 'Table Honneur', '062123457', 1, null, 'Honneur']);
+const tHonneur = (await admin('select table_number from public.guests where phone = $1', ['+24162123457'])).rows[0]?.table_number;
+ok('ajout par admin avec table', r.status === 'ok' && tHonneur === 'Honneur', JSON.stringify(r) + tHonneur);
+r = await rpc('admin_update_guest', [as, jean.id, 'Jean-Pierre Mba', '077123456', 2, 'Marie Mba', 0, '']);
+ok('table retirée (vide → aucune)', (await rpc('get_ticket', [token1])).table_number === null);
+r = await rpc('admin_update_guest', [hs, jean.id, 'Jean-Pierre Mba', '077123456', 2, null, 0, '5']).catch((e) => e.message);
+ok('une hôtesse ne peut pas attribuer de table', typeof r === 'string' || r?.status !== 'ok', JSON.stringify(r));
 r = await rpc('admin_update_settings', [as, 250, 2, false, null]);
 ok('réglages', r.status === 'ok' && (await rpc('get_public_status')).reason === 'closed');
 r = await rpc('admin_delete_guest', [as, jean.id]);

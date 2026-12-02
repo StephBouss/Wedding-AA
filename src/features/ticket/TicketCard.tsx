@@ -2,7 +2,9 @@ import { forwardRef, useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import { wedding } from '@/config/wedding';
 import { Hour } from '@/components/Hour';
+import { Icon } from '@/components/Icon';
 import type { Ticket } from '@/lib/api';
+import { tableLabel } from '@/lib/table';
 import { eventDateLong, program, ticketMoment, ticketUrl } from '@/lib/event';
 
 type Props = { token: string; ticket: Ticket };
@@ -10,18 +12,21 @@ type Props = { token: string; ticket: Ticket };
 /**
  * Carte billet. Le QR code ne contient QUE l'URL du billet (jeton aléatoire),
  * jamais le nom de l'invité. Ce composant sert aussi à l'export PNG.
+ * Tant que les mariés n'ont pas validé le billet, il n'y a pas de QR code.
  */
 export const TicketCard = forwardRef<HTMLDivElement, Props>(function TicketCard({ token, ticket }, ref) {
   const [qr, setQr] = useState<string | null>(null);
+  const confirmed = ticket.confirmed !== false;
 
   useEffect(() => {
+    if (!confirmed) return;
     QRCode.toDataURL(ticketUrl(token), {
       errorCorrectionLevel: 'M',
       margin: 1,
       width: 720,
       color: { dark: '#0B1236', light: '#FFFFFF' },
     }).then(setQr);
-  }, [token]);
+  }, [token, confirmed]);
 
   const { couple, event, images } = wedding;
 
@@ -76,9 +81,19 @@ export const TicketCard = forwardRef<HTMLDivElement, Props>(function TicketCard(
           <p className="font-serif text-[17px] italic text-accent">Billet de</p>
           <p className="mt-0.5 break-words font-serif text-[30px] font-semibold leading-tight text-primary">{ticket.full_name}</p>
           {ticket.companions && <p className="mt-1 text-sm text-ink/75">avec {ticket.companions}</p>}
-          <p className="mt-3 inline-flex items-center rounded-full bg-primary px-4 py-1.5 text-base font-bold text-white">
-            {ticket.party_size} {ticket.party_size > 1 ? 'places' : 'place'}
-          </p>
+          {confirmed ? (
+            <>
+          <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+            <p className="inline-flex items-center rounded-full bg-primary px-4 py-1.5 text-base font-bold text-white">
+              {ticket.party_size} {ticket.party_size > 1 ? 'places' : 'place'}
+            </p>
+            {/* La table n'apparaît qu'une fois attribuée par les mariés */}
+            {tableLabel(ticket.table_number) && (
+              <p className="inline-flex items-center rounded-full border-2 border-accent px-4 py-1 font-serif text-[19px] font-semibold text-primary">
+                {tableLabel(ticket.table_number)}
+              </p>
+            )}
+          </div>
 
           <div className="mx-auto mt-4 w-[240px] max-w-full rounded-2xl border border-ink/10 bg-white p-2">
             {qr ? (
@@ -88,6 +103,14 @@ export const TicketCard = forwardRef<HTMLDivElement, Props>(function TicketCard(
             )}
           </div>
           <p className="mt-3 text-sm font-semibold text-primary">Présentez ce QR code à l'entrée de la {ticketMoment.title.toLowerCase()}</p>
+            </>
+          ) : (
+            <div className="mx-auto mt-4 flex w-[260px] max-w-full flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-accent/60 bg-cream px-4 py-6">
+              <Icon name="hourglass" className="h-9 w-9 text-accent" />
+              <p className="font-serif text-[21px] font-semibold leading-snug text-primary">En attente de validation</p>
+              <p className="text-sm leading-snug text-ink/75">Votre table et votre QR code s’afficheront ici dès que les mariés auront validé votre billet.</p>
+            </div>
+          )}
         </div>
       </article>
     </div>

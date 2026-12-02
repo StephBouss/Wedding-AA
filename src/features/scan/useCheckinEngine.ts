@@ -5,7 +5,7 @@ import { applyQueue, loadQueue, loadSnapshot, saveQueue, saveSnapshot, statusOf,
 export type LookupResult = { status: ScanStatus; guest?: Guest; offline: boolean };
 export type AdmitResult =
   | { status: 'ok'; guest: Guest; queued: boolean }
-  | { status: 'exceeds'; guest: Guest }
+  | { status: 'exceeds' | 'pending'; guest: Guest }
   | { status: 'invalid' };
 
 const SYNC_EVERY = 10_000;
@@ -84,7 +84,7 @@ export function useCheckinEngine(session: string, onUnauthorized: () => void) {
         const p = queue[0];
         const r = await api.checkIn(p.token, session, p.count, p.client_id, p.scanned_at);
         if (r.status === 'exceeds') setConflicts((c) => c + 1);
-        if (r.status === 'ok' || r.status === 'exceeds') await upsertGuest(r.guest);
+        if (r.status === 'ok' || r.status === 'exceeds' || r.status === 'pending') await upsertGuest(r.guest);
         queue = (await loadQueue()).filter((x) => x.client_id !== p.client_id);
         await saveQueue(queue);
         setPending(queue.length);
@@ -160,7 +160,7 @@ export function useCheckinEngine(session: string, onUnauthorized: () => void) {
       try {
         const r = await api.checkIn(p.token, session, p.count, p.client_id, p.scanned_at);
         setOnline(true);
-        if (r.status === 'ok' || r.status === 'exceeds') {
+        if (r.status === 'ok' || r.status === 'exceeds' || r.status === 'pending') {
           await upsertGuest(r.guest);
           refreshStats();
           return r.status === 'ok' ? { status: 'ok', guest: r.guest, queued: false } : r;
@@ -170,6 +170,7 @@ export function useCheckinEngine(session: string, onUnauthorized: () => void) {
         handleError(e);
         // Hors ligne : contrôle local puis mise en file d'attente
         const g = guestsRef.current.find((x) => x.token === guest.token) ?? guest;
+        if (g.confirmed === false) return { status: 'pending', guest: g };
         if (g.checked_in_count + count > g.party_size) return { status: 'exceeds', guest: g };
         const queue = [...(await loadQueue()), p];
         await saveQueue(queue);

@@ -47,7 +47,7 @@ function Scanner({ session, logout }: { session: string; logout: () => void }) {
       setPanel({ kind: 'loading' });
       try {
         const r = await engine.lookup(token);
-        feedback(r.status === 'valid' ? 'ok' : r.status === 'invalid' ? 'error' : 'warn');
+        feedback(r.status === 'valid' ? 'ok' : r.status === 'invalid' || r.status === 'pending' ? 'error' : 'warn');
         setPanel({ kind: 'result', ...r });
       } catch (e) {
         feedback('error');
@@ -77,6 +77,9 @@ function Scanner({ session, logout }: { session: string; logout: () => void }) {
       if (r.status === 'ok') {
         feedback('ok');
         setPanel({ kind: 'admitted', guest: r.guest, count, queued: r.queued });
+      } else if (r.status === 'pending') {
+        feedback('error');
+        setPanel({ kind: 'result', status: 'pending', guest: r.guest, offline: !engine.online });
       } else if (r.status === 'exceeds') {
         feedback('warn');
         setPanel({
