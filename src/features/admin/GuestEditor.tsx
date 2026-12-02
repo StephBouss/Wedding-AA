@@ -1,8 +1,10 @@
-import { useState, type FormEvent } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import { api, errorMessage, UnauthorizedError, type Guest } from '@/lib/api';
 import { formatPhone, normalizePhone } from '@/lib/phone';
 import { fmtDateTime, ticketUrl } from '@/lib/event';
-import { tableLabel } from '@/lib/table';
+import { tableKey, tableLabel, tablePlan } from '@/lib/table';
+import { wedding } from '@/config/wedding';
+import { TablePicker } from './TablePicker';
 import { ticketMessage, whatsappLink } from '@/lib/messages';
 import { Icon } from '@/components/Icon';
 
@@ -25,6 +27,7 @@ type Sent = { full_name: string; token: string; party_size: number; table_number
 export function GuestEditor({
   session,
   guest,
+  guests,
   maxPartySize,
   onClose,
   onSaved,
@@ -32,6 +35,8 @@ export function GuestEditor({
 }: {
   session: string;
   guest: Guest | null;
+  /** tous les invités : places restantes de chaque table */
+  guests: Guest[];
   maxPartySize: number;
   onClose: () => void;
   /** keepOpen : la liste est rechargée mais la fenêtre reste ouverte (étape d'envoi) */
@@ -50,6 +55,11 @@ export function GuestEditor({
   const [pending, setPending] = useState(false);
   const [sent, setSent] = useState<Sent | null>(null);
   const maxOption = Math.max(maxPartySize, guest?.party_size ?? 1);
+  // plan de salle sans l'invité en cours (ses places sont recomptées avec le billet choisi)
+  const plan = useMemo(
+    () => tablePlan(guests, { count: wedding.rsvp.tables, seats: wedding.rsvp.seatsPerTable }, guest?.id),
+    [guests, guest?.id],
+  );
 
   async function run(fn: () => Promise<{ status: string; field?: string; token?: string }>, after?: (r: { token?: string }) => void) {
     setError(null);
@@ -80,6 +90,13 @@ export function GuestEditor({
     if (fullName.trim().length < 2) return setError('Nom trop court.');
     if (!normalized) return setError(STATUS_MESSAGES.invalid_phone);
     if (mode === 'validate' && !tableNumber.trim()) return setError(STATUS_MESSAGES.table_required);
+    // table pleine : seulement si l'invité change de table ou de nombre de places
+    const t = plan.find((x) => x.key === tableKey(tableNumber));
+    const unchanged = !!guest && tableKey(guest.table_number) === tableKey(tableNumber) && partySize <= guest.party_size;
+    if (t && t.seats + partySize > t.capacity && !unchanged) {
+      const left = Math.max(t.capacity - t.seats, 0);
+      return setError(`${tableLabel(t.value)} n’a plus ${left ? `que ${left} place libre` : 'de place libre'} : choisissez une autre table.`);
+    }
     // billet déjà validé : on propose de renvoyer le billet si la table ou les places changent
     const changed = !!guest && (tableNumber.trim() !== (guest.table_number ?? '') || partySize !== guest.party_size);
 
@@ -167,41 +184,25 @@ export function GuestEditor({
               <input id="ge-phone" className="input" type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
             </div>
             {/* Placement : décidé par les mariés (l'invité ne choisit rien) */}
-            <div className="grid grid-cols-[minmax(0,7.5rem)_1fr] gap-3">
-              <div>
-                <label className="label" htmlFor="ge-table">
-                  N° de table
-                </label>
-                <input
-                  id="ge-table"
-                  className="input text-center font-engraved text-lg"
-                  value={tableNumber}
-                  onChange={(e) => setTableNumber(e.target.value)}
-                  maxLength={30}
-                  placeholder="—"
-                  aria-describedby="ge-table-hint"
-                  autoFocus={isPending}
-                />
+            <fieldset>
+              <legend className="label">Billet valable pour</legend>
+              <div className="grid grid-cols-2 gap-2">
+                {Array.from({ length: maxOption }, (_, i) => i + 1).map((n) => (
+                  <label
+                    key={n}
+                    className={`flex min-h-[54px] cursor-pointer items-center justify-center rounded-xl border-2 px-2 text-center text-[15px] font-semibold transition has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-soft ${
+                      partySize === n ? 'border-primary bg-primary text-white' : 'border-ink/15 bg-white text-ink'
+                    }`}
+                  >
+                    <input type="radio" name="ge-size" value={n} checked={partySize === n} onChange={() => setPartySize(n)} className="sr-only" />
+                    {n === 1 ? '1 personne' : `${n} personnes`}
+                  </label>
+                ))}
               </div>
-              <fieldset>
-                <legend className="label">Billet valable pour</legend>
-                <div className="grid grid-cols-2 gap-2">
-                  {Array.from({ length: maxOption }, (_, i) => i + 1).map((n) => (
-                    <label
-                      key={n}
-                      className={`flex min-h-[54px] cursor-pointer items-center justify-center rounded-xl border-2 px-2 text-center text-[15px] font-semibold transition has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-soft ${
-                        partySize === n ? 'border-primary bg-primary text-white' : 'border-ink/15 bg-white text-ink'
-                      }`}
-                    >
-                      <input type="radio" name="ge-size" value={n} checked={partySize === n} onChange={() => setPartySize(n)} className="sr-only" />
-                      {n === 1 ? '1 personne' : `${n} personnes`}
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-            </div>
+            </fieldset>
+            <TablePicker plan={plan} value={tableNumber} onChange={setTableNumber} partySize={partySize} describedBy="ge-table-hint" />
             <p id="ge-table-hint" className="-mt-2 text-sm text-ink/60">
-              La table et le nombre de places s’affichent sur le billet de l’invité et sur l’écran des hôtesses.
+              Le chiffre sous chaque table indique les places encore libres. La table et le nombre de places s’affichent sur le billet de l’invité et sur l’écran des hôtesses.
             </p>
 
             {!isNew && !isPending && (

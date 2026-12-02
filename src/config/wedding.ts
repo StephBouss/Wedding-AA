@@ -87,6 +87,9 @@ export const wedding = {
     maxPartySize: 2,
     /** Capacité totale de la salle (valeur initiale du serveur) */
     capacity: 300,
+    /** Plan de salle : nombre de tables numérotées (1 à N) et places par table */
+    tables: 30,
+    seatsPerTable: 10,
     /** Date limite d'inscription (valeur initiale du serveur) — À CONFIRMER */
     deadlineISO: '2026-12-20T23:59:00+01:00',
   },

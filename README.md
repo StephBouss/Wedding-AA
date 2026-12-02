@@ -190,7 +190,9 @@ Les compteurs « entrés / réservés » sont affichés en haut de l'écran du s
 
 - **Statistiques** : inscriptions (uniques / doubles), places réservées, capacité restante, personnes arrivées. Rafraîchissement toutes les 30 s.
 - **Liens** : créer un lien d'invitation par invité (« Pour qui ? »), l'envoyer par WhatsApp, le partager ou le copier ; voir qui a utilisé quel lien ; supprimer un lien encore libre.
-- **Invités** : bandeau « N réservations à valider ». Ouvrir une réservation, choisir la table et « Billet valable pour 1 / 2 personnes », puis **Valider le billet** (une table est obligatoire). L'écran suivant ouvre WhatsApp avec le message de confirmation, ou le copie pour un SMS. Aussi : recherche (nom, table, téléphone), tri par table, ajout manuel (billet validé d'office), modification, « Renvoyer le billet sur WhatsApp », suppression.
+- **Remplissage** : en haut du tableau de bord, une barre « Réservations » (places réservées sur la capacité de la salle) et une barre « Salle le jour J » (personnes arrivées sur places réservées). L'écran des hôtesses a la même barre sous ses compteurs.
+- **Tables** : plan de salle de 30 tables de 10 places (réglable dans `src/config/wedding.ts`, `rsvp.tables` et `rsvp.seatsPerTable`). Chaque table a sa jauge, ses places libres et ses invités ; toucher une table affiche ses invités dans la liste.
+- **Invités** : bandeau « N réservations à valider ». Ouvrir une réservation, choisir le nombre de places puis la table : chaque table affiche ses places encore libres, et une table sans assez de place pour le billet ne peut pas être choisie. Puis **Valider le billet** (une table est obligatoire). L'écran suivant ouvre WhatsApp avec le message de confirmation, ou le copie pour un SMS. Aussi : recherche (nom, table, téléphone), tri par table, ajout manuel (billet validé d'office), modification, « Renvoyer le billet sur WhatsApp », suppression.
 - **Messages** : les mots laissés par les invités.
 - **Réglages** : ouvrir / fermer les inscriptions, capacité, places max par billet, date limite.
 - **Export CSV** : compatible Excel (accents et séparateur `;`), avec le lien du billet de chaque invité.

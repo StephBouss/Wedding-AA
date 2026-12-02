@@ -7,11 +7,13 @@ import { api, errorMessage, UnauthorizedError, type AdminOverview, type Guest } 
 import { fmtDateTime, ticketUrl } from '@/lib/event';
 import { formatPhone } from '@/lib/phone';
 import { downloadCsv, toCsv } from '@/lib/csv';
-import { compareTables, tableLabel } from '@/lib/table';
+import { compareTables, tableKey, tableLabel } from '@/lib/table';
+import { FillBar } from '@/components/FillBar';
 import { wedding } from '@/config/wedding';
 import { GuestEditor } from './GuestEditor';
 import { SettingsPanel } from './SettingsPanel';
 import { InvitationsPanel } from './InvitationsPanel';
+import { TablesPanel } from './TablesPanel';
 
 export default function AdminPage() {
   return (
@@ -21,7 +23,7 @@ export default function AdminPage() {
   );
 }
 
-type Tab = 'guests' | 'invitations' | 'messages' | 'settings';
+type Tab = 'guests' | 'tables' | 'invitations' | 'messages' | 'settings';
 type Sort = 'recent' | 'name' | 'table' | 'size' | 'arrived';
 
 function Dashboard({ session, logout }: { session: string; logout: () => void }) {
@@ -63,7 +65,7 @@ function Dashboard({ session, logout }: { session: string; logout: () => void })
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     const digits = q.replace(/\D/g, '');
-    const tableQuery = q.replace(/^table\s*/, '');
+    const tableQuery = tableKey(q);
     const list = guests.filter(
       (g) =>
         (focus !== 'pending' || g.confirmed === false) &&
@@ -71,7 +73,7 @@ function Dashboard({ session, logout }: { session: string; logout: () => void })
         (!q ||
           g.full_name.toLowerCase().includes(q) ||
           (g.companions ?? '').toLowerCase().includes(q) ||
-          (!!tableQuery && (g.table_number ?? '').toLowerCase() === tableQuery) ||
+          (!!tableQuery && tableKey(g.table_number) === tableQuery) ||
           (digits.length >= 3 && (g.phone ?? '').includes(digits))),
     );
     const by: Record<Sort, (a: Guest, b: Guest) => number> = {
@@ -146,15 +148,38 @@ function Dashboard({ session, logout }: { session: string; logout: () => void })
           <Stat label="Personnes arrivées" value={stats.arrived} sub={stats.reserved ? `${Math.round((stats.arrived / stats.reserved) * 100)} %` : '—'} />
         </section>
 
-        <div className="h-2 overflow-hidden rounded-full bg-ink/10" aria-hidden="true">
-          <div className="h-full bg-accent" style={{ width: `${capacity ? Math.min(100, (stats.reserved / capacity) * 100) : 0}%` }} />
-        </div>
+        {/* Remplissage : réservations sur la capacité de la salle, puis arrivées le jour J */}
+        <section className="card flex flex-col gap-4" aria-label="Remplissage">
+          <FillBar
+            size="lg"
+            label="Réservations"
+            value={stats.reserved}
+            max={capacity}
+            detail={
+              <>
+                <strong className="text-ink">{stats.reserved}</strong> / {capacity} places · {Math.max(capacity - stats.reserved, 0)} libres
+              </>
+            }
+          />
+          <FillBar
+            size="lg"
+            label="Salle le jour J"
+            value={stats.arrived}
+            max={stats.reserved}
+            detail={
+              <>
+                <strong className="text-ink">{stats.arrived}</strong> / {stats.reserved} arrivés
+              </>
+            }
+          />
+        </section>
 
         {/* Onglets */}
-        <nav className="grid grid-cols-2 gap-1 rounded-3xl bg-ink/5 p-1 sm:grid-cols-4 sm:rounded-full" role="tablist">
+        <nav className="grid grid-cols-3 gap-1 rounded-3xl bg-ink/5 p-1 sm:grid-cols-5 sm:rounded-full" role="tablist">
           {(
             [
               ['guests', `Invités (${stats.count})`],
+              ['tables', 'Tables'],
               ['invitations', `Liens (${invitations.length})`],
               ['messages', `Messages (${messages.length})`],
               ['settings', 'Réglages'],
@@ -270,6 +295,17 @@ function Dashboard({ session, logout }: { session: string; logout: () => void })
           </section>
         )}
 
+        {tab === 'tables' && (
+          <TablesPanel
+            guests={guests}
+            onOpenTable={(t) => {
+              setFocus(null);
+              setQuery(tableLabel(t) ?? '');
+              setTab('guests');
+            }}
+          />
+        )}
+
         {tab === 'invitations' && <InvitationsPanel session={session} invitations={invitations} onChanged={load} onUnauthorized={logout} />}
 
         {tab === 'messages' && (
@@ -303,6 +339,7 @@ function Dashboard({ session, logout }: { session: string; logout: () => void })
         <GuestEditor
           session={session}
           guest={editing === 'new' ? null : editing}
+          guests={guests}
           maxPartySize={data?.settings.max_party_size ?? 2}
           onClose={() => setEditing(null)}
           onSaved={(keepOpen) => {

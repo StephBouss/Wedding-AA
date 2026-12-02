@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { PinGate } from '@/components/PinGate';
 import { Icon } from '@/components/Icon';
+import { FillBar } from '@/components/FillBar';
 import { errorMessage, type Guest } from '@/lib/api';
 import { fmtTime } from '@/lib/event';
 import { CameraScanner } from './CameraScanner';
@@ -156,6 +157,9 @@ function Scanner({ session, logout }: { session: string; logout: () => void }) {
             <p className="text-4xl font-black tabular-nums leading-none">{stats.reserved}</p>
             <p className="text-xs font-semibold uppercase tracking-wider text-white/75">réservés</p>
           </div>
+        </div>
+        <div className="mx-auto mt-2 max-w-xs">
+          <FillBar size="sm" value={stats.checked_in} max={stats.reserved} onDark />
         </div>
         {!engine.online && (
           <p className="mt-2 text-center text-xs text-white/80">
