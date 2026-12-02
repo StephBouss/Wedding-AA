@@ -127,10 +127,14 @@ export type AdminSettings = {
   max_party_size: number;
   rsvp_open: boolean;
   rsvp_deadline: string | null;
+  /** places par table (le serveur refuse un placement au-delà) */
+  seats_per_table?: number;
   hostess_pin_set: boolean;
 };
 export type AdminOverview = { settings: AdminSettings; guests: Guest[]; invitations?: Invitation[] };
 export type SimpleStatus = { status: string; field?: string };
+/** Placement refusé : la table n'a plus assez de places libres */
+export type TableFull = { status: 'table_full'; field: 'table_number'; table: string; free: number; seats: number };
 
 // ---------- Invités -----------------------------------------------------------
 
@@ -180,7 +184,7 @@ export const api = {
   // ---------- Admin -----------------------------------------------------------
   adminOverview: (session: string) => rpc<AdminOverview>('admin_overview', { p_session: session }),
   adminAddGuest: (session: string, g: { fullName: string; phone: string; partySize: number; companions: string; tableNumber: string }) =>
-    rpc<RegisterResult>('admin_add_guest', {
+    rpc<RegisterResult | TableFull>('admin_add_guest', {
       p_session: session,
       p_full_name: g.fullName,
       p_phone: g.phone,
@@ -202,7 +206,7 @@ export const api = {
       confirmed?: boolean;
     },
   ) =>
-    rpc<SimpleStatus>('admin_update_guest', {
+    rpc<SimpleStatus | TableFull>('admin_update_guest', {
       p_session: session,
       p_id: g.id,
       p_full_name: g.fullName,

@@ -59,7 +59,7 @@ export const TicketCard = forwardRef<HTMLDivElement, Props>(function TicketCard(
             {program.map((m) => (
               <div key={m.id} className="contents">
                 <dt className="text-[16px] font-semibold text-accent"><Hour date={m.start} /></dt>
-                <dd className={`font-sans text-[14px] leading-snug ${m.ticketEntry ? 'font-semibold text-primary' : 'text-ink/80'}`}>
+                <dd className="font-sans text-[14px] font-semibold leading-snug text-primary">
                   {m.title}
                   <br />
                   <span className="font-normal text-ink/70">{m.place.name}</span>

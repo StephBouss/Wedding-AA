@@ -208,7 +208,6 @@ export default function TicketPage() {
           ))}
 
         <div className="mt-4 border-y border-accent/40 py-5">
-          <p className="mb-4 text-center font-serif text-[20px] italic text-cream/85">Le grand jour dans</p>
           <Countdown compact tone="velvet" />
         </div>
 

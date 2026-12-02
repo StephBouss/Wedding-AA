@@ -8,8 +8,17 @@ import { wedding } from '@/config/wedding';
  * Plan de salle : remplissage de chaque table (places attribuées sur la
  * capacité de la table) et invités assis à chacune.
  */
-export function TablesPanel({ guests, onOpenTable }: { guests: Guest[]; onOpenTable: (table: string) => void }) {
-  const { count, seats } = { count: wedding.rsvp.tables, seats: wedding.rsvp.seatsPerTable };
+export function TablesPanel({
+  guests,
+  seats,
+  onOpenTable,
+}: {
+  guests: Guest[];
+  /** places par table (réglage du serveur) */
+  seats: number;
+  onOpenTable: (table: string) => void;
+}) {
+  const count = wedding.rsvp.tables;
 
   const { plan, byTable, placed, full, unplaced } = useMemo(() => {
     const plan = tablePlan(guests, { count, seats });

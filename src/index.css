@@ -177,7 +177,37 @@
     animation: reveal-arch 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) both;
   }
   .settle {
-    animation: settle 2.6s 0.2s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    animation:
+      settle 2.6s 0.2s cubic-bezier(0.2, 0.7, 0.2, 1) both,
+      breathe 16s 2.8s ease-in-out infinite alternate;
+  }
+  /* L'arche flotte une fois apparue (après reveal-arch) */
+  .float-photo {
+    animation: float-photo 7s 1.2s ease-in-out infinite;
+  }
+  @keyframes float-photo {
+    0%,
+    100% {
+      transform: translateY(0) rotate(0deg);
+    }
+    25% {
+      transform: translateY(-6px) rotate(0.6deg);
+    }
+    50% {
+      transform: translateY(-12px) rotate(0deg);
+    }
+    75% {
+      transform: translateY(-6px) rotate(-0.6deg);
+    }
+  }
+  /* La photo respire : zoom très lent, ancré en bas */
+  @keyframes breathe {
+    from {
+      transform: none;
+    }
+    to {
+      transform: scale(1.05) translateX(-1%);
+    }
   }
   .reveal-name {
     animation:

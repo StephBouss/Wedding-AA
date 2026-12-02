@@ -81,31 +81,36 @@ export function Hero({ savedToken, canRegister }: { savedToken: string | null; c
   );
 }
 
-/** Photo dans une arche à double filet or, monogramme au sommet */
+/**
+ * Photo dans une arche à double filet or, monogramme au sommet. Une fois
+ * posée, l'arche flotte doucement et la photo respire (zoom très lent).
+ */
 function ArchPhoto({ alt }: { alt: string }) {
   const { images } = wedding;
   return (
     <div className="relative mx-auto mt-3 w-[min(72vw,310px)] md:w-full md:max-w-[390px]">
-      <div className="reveal-arch rounded-b-[30px] rounded-t-full p-[3px] shadow-[0_30px_60px_-20px_rgba(0,0,0,0.6)] gold-rule">
-        <div className="rounded-b-[27px] rounded-t-full bg-white p-[7px]">
-          <div className="relative aspect-[4/5] overflow-hidden rounded-b-[21px] rounded-t-full border border-accent/70 bg-white">
-            <img src={images.logo} alt="" width={256} height={256} className="absolute left-1/2 top-[6%] w-[24%] -translate-x-1/2" />
-            <img
-              src={images.couple}
-              alt={alt}
-              width={800}
-              height={755}
-              decoding="async"
-              className="settle absolute inset-x-0 bottom-0 w-full origin-bottom [mask-image:linear-gradient(to_bottom,#000_84%,transparent)]"
-            />
+      <div className="float-photo relative">
+        <div className="reveal-arch rounded-b-[30px] rounded-t-full p-[3px] shadow-[0_30px_60px_-20px_rgba(0,0,0,0.6)] gold-rule">
+          <div className="rounded-b-[27px] rounded-t-full bg-white p-[7px]">
+            <div className="relative aspect-[4/5] overflow-hidden rounded-b-[21px] rounded-t-full border border-accent/70 bg-white">
+              <img src={images.logo} alt="" width={256} height={256} className="absolute left-1/2 top-[6%] w-[24%] -translate-x-1/2" />
+              <img
+                src={images.couple}
+                alt={alt}
+                width={800}
+                height={755}
+                decoding="async"
+                className="settle absolute inset-x-0 bottom-0 w-full origin-bottom [mask-image:linear-gradient(to_bottom,#000_84%,transparent)]"
+              />
+            </div>
           </div>
         </div>
+        {/* Second filet gravé autour de l'arche */}
+        <div
+          className="reveal-arch pointer-events-none absolute -inset-[14px] rounded-b-[42px] rounded-t-full border border-accent/45"
+          aria-hidden="true"
+        />
       </div>
-      {/* Second filet gravé autour de l'arche */}
-      <div
-        className="reveal-arch pointer-events-none absolute -inset-[14px] rounded-b-[42px] rounded-t-full border border-accent/45"
-        aria-hidden="true"
-      />
     </div>
   );
 }

@@ -296,6 +296,49 @@ ok('suppression', r.status === 'ok' && (await rpc('get_ticket', [token1])) === n
 await rpc('staff_logout', [hs]);
 ok('déconnexion', (await rpc('staff_check', [hs])).valid === false);
 
+// --- Plan de salle : 10 places par table ---------------------------------------
+console.log('\nPlaces par table');
+r = await rpc('admin_overview', [as]);
+ok('10 places par table par défaut', r.settings.seats_per_table === 10, JSON.stringify(r.settings));
+const tel = (i) => `06300${String(i).padStart(4, '0')}`;
+const gid = async (i) => (await admin('select id from public.guests where phone = $1', ['+241' + tel(i).slice(1)])).rows[0]?.id;
+let okAll = true;
+for (let i = 1; i <= 5; i++) okAll &&= (await rpc('admin_add_guest', [as, `Table Sept ${i}`, tel(i), 2, null, '7'])).status === 'ok';
+ok('table 7 remplie (5 billets de 2 = 10 places)', okAll);
+r = await rpc('admin_add_guest', [as, 'Table Sept 6', tel(6), 1, null, '7']);
+ok('11e place refusée', r.status === 'table_full' && r.free === 0 && r.seats === 10, JSON.stringify(r));
+ok('invité refusé non créé', !(await gid(6)));
+r = await rpc('admin_add_guest', [as, 'Table Sept 6', tel(6), 1, null, 'Table 07']);
+ok('« Table 07 » = table 7 (refusé aussi)', r.status === 'table_full', JSON.stringify(r));
+for (let i = 7; i <= 10; i++) await rpc('admin_add_guest', [as, `Table Huit ${i}`, tel(i), 2, null, '8']);
+await rpc('admin_add_guest', [as, 'Table Huit 11', tel(11), 1, null, '8']); // 9 places prises
+r = await rpc('admin_add_guest', [as, 'Table Huit 12', tel(12), 2, null, '8']);
+ok("billet de 2 refusé s'il reste 1 place", r.status === 'table_full' && r.free === 1, JSON.stringify(r));
+r = await rpc('admin_add_guest', [as, 'Table Huit 12', tel(12), 1, null, '8']);
+ok('billet de 1 accepté sur la dernière place', r.status === 'ok', JSON.stringify(r));
+const sept1 = await gid(1);
+r = await rpc('admin_update_guest', [as, sept1, 'Table Sept Un', tel(1), 2, null, 0, '7']);
+ok("modifier un invité d'une table pleine (même table, mêmes places)", r.status === 'ok', JSON.stringify(r));
+r = await rpc('admin_update_guest', [as, sept1, 'Table Sept Un', tel(1), 1, null, 0, ' table 7 ']);
+ok('réduire ses places reste possible', r.status === 'ok', JSON.stringify(r));
+r = await rpc('admin_update_guest', [as, sept1, 'Table Sept Un', tel(1), 2, null, 0, '7']);
+ok('remonter à 2 places : la place libérée est reprise', r.status === 'ok', JSON.stringify(r));
+const huit = await gid(11);
+r = await rpc('admin_update_guest', [as, huit, 'Table Huit 11', tel(11), 1, null, 0, '7']);
+ok('déplacer vers une table pleine refusé', r.status === 'table_full', JSON.stringify(r));
+r = await rpc('admin_update_guest', [as, huit, 'Table Huit 11', tel(11), 2, null, 0, '8']);
+ok('prendre une place de plus sur une table pleine refusé', r.status === 'table_full', JSON.stringify(r));
+ok("refus : rien n'a changé", (await admin('select party_size, table_number from public.guests where id = $1', [huit])).rows[0].party_size === 1);
+r = await rpc('admin_update_guest', [as, huit, 'Table Huit 11', tel(11), 1, null, 0, '9', true]);
+ok('validation sur une table libre', r.status === 'ok', JSON.stringify(r));
+for (let i = 13; i <= 17; i++) await rpc('admin_add_guest', [as, `Honneur ${i}`, tel(i), 2, null, 'Honneur']);
+// « Honneur » avait déjà 1 invité (test plus haut) : 1 + 4 × 2 = 9 places prises
+r = await rpc('admin_add_guest', [as, 'Honneur 18', tel(18), 2, null, 'honneur']);
+ok('table nommée : « honneur » = « Honneur »', r.status === 'table_full' && r.free === 1, JSON.stringify(r));
+r = await rpc('admin_add_guest', [as, 'Sans table', tel(19), 2, null, null]);
+ok('sans table : jamais bloqué', r.status === 'ok', JSON.stringify(r));
+ok('fonctions de plan privées', (await throws(() => asAnon(`select private.check_table_room('1', 1, null)`)))?.includes('permission denied'));
+
 // --- Limitation --------------------------------------------------------------
 console.log('\nAnti-abus');
 let last;

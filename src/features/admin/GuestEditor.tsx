@@ -29,6 +29,7 @@ export function GuestEditor({
   guest,
   guests,
   maxPartySize,
+  seatsPerTable,
   onClose,
   onSaved,
   onUnauthorized,
@@ -38,6 +39,7 @@ export function GuestEditor({
   /** tous les invités : places restantes de chaque table */
   guests: Guest[];
   maxPartySize: number;
+  seatsPerTable: number;
   onClose: () => void;
   /** keepOpen : la liste est rechargée mais la fenêtre reste ouverte (étape d'envoi) */
   onSaved: (keepOpen?: boolean) => void;
@@ -57,11 +59,14 @@ export function GuestEditor({
   const maxOption = Math.max(maxPartySize, guest?.party_size ?? 1);
   // plan de salle sans l'invité en cours (ses places sont recomptées avec le billet choisi)
   const plan = useMemo(
-    () => tablePlan(guests, { count: wedding.rsvp.tables, seats: wedding.rsvp.seatsPerTable }, guest?.id),
-    [guests, guest?.id],
+    () => tablePlan(guests, { count: wedding.rsvp.tables, seats: seatsPerTable }, guest?.id),
+    [guests, guest?.id, seatsPerTable],
   );
 
-  async function run(fn: () => Promise<{ status: string; field?: string; token?: string }>, after?: (r: { token?: string }) => void) {
+  async function run(
+    fn: () => Promise<{ status: string; field?: string; token?: string; table?: string; free?: number }>,
+    after?: (r: { token?: string }) => void,
+  ) {
     setError(null);
     setPending(true);
     try {
@@ -69,6 +74,10 @@ export function GuestEditor({
       if (r.status === 'ok') {
         if (after) after(r);
         else onSaved();
+      } else if (r.status === 'table_full') {
+        // refusé par le serveur : la table s'est remplie entre-temps
+        setError(fullMessage(r.table ?? tableNumber, r.free ?? 0));
+        onSaved(true); // recharge le plan pour afficher les places à jour
       } else if (r.status === 'invalid' && r.field === 'table_number' && !tableNumber.trim()) {
         setError(STATUS_MESSAGES.table_required);
       } else setError(STATUS_MESSAGES[r.status] ?? 'Opération impossible.');
@@ -93,10 +102,7 @@ export function GuestEditor({
     // table pleine : seulement si l'invité change de table ou de nombre de places
     const t = plan.find((x) => x.key === tableKey(tableNumber));
     const unchanged = !!guest && tableKey(guest.table_number) === tableKey(tableNumber) && partySize <= guest.party_size;
-    if (t && t.seats + partySize > t.capacity && !unchanged) {
-      const left = Math.max(t.capacity - t.seats, 0);
-      return setError(`${tableLabel(t.value)} n’a plus ${left ? `que ${left} place libre` : 'de place libre'} : choisissez une autre table.`);
-    }
+    if (t && t.seats + partySize > t.capacity && !unchanged) return setError(fullMessage(t.value, Math.max(t.capacity - t.seats, 0)));
     // billet déjà validé : on propose de renvoyer le billet si la table ou les places changent
     const changed = !!guest && (tableNumber.trim() !== (guest.table_number ?? '') || partySize !== guest.party_size);
 
@@ -283,6 +289,10 @@ export function GuestEditor({
       </form>
     </div>
   );
+}
+
+function fullMessage(table: string, free: number) {
+  return `${tableLabel(table)} n’a plus ${free ? `que ${free} place libre` : 'de place libre'} : choisissez une autre table.`;
 }
 
 /** Après validation : envoyer le billet à l'invité, message prêt */

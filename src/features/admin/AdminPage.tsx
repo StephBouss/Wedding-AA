@@ -109,6 +109,7 @@ function Dashboard({ session, logout }: { session: string; logout: () => void })
   if (!data && !error) return <Spinner full />;
 
   const capacity = data?.settings.capacity ?? 0;
+  const seatsPerTable = data?.settings.seats_per_table ?? wedding.rsvp.seatsPerTable;
   const messages = guests.filter((g) => g.message);
   const invitations = data?.invitations ?? [];
 
@@ -298,6 +299,7 @@ function Dashboard({ session, logout }: { session: string; logout: () => void })
         {tab === 'tables' && (
           <TablesPanel
             guests={guests}
+            seats={seatsPerTable}
             onOpenTable={(t) => {
               setFocus(null);
               setQuery(tableLabel(t) ?? '');
@@ -340,6 +342,7 @@ function Dashboard({ session, logout }: { session: string; logout: () => void })
           session={session}
           guest={editing === 'new' ? null : editing}
           guests={guests}
+          seatsPerTable={seatsPerTable}
           maxPartySize={data?.settings.max_party_size ?? 2}
           onClose={() => setEditing(null)}
           onSaved={(keepOpen) => {
