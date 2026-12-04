@@ -123,14 +123,14 @@ function Dashboard({ session, logout }: { session: string; logout: () => void })
       <header className="sticky top-0 z-20 border-b border-accent/30 bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-3">
           <img src={wedding.images.logo} alt="" width={40} height={40} className="h-10 w-10 rounded-full" />
-          <div className="min-w-0 flex-1">
-            <p className="truncate font-display text-base font-bold text-primary">{wedding.couple.shortNames}</p>
-            <p className="text-xs text-ink/70">Tableau de bord</p>
-          </div>
-          <button onClick={load} className="rounded-full px-3 py-2 text-sm font-semibold text-primary hover:bg-primary/5">
+          <h1 className="min-w-0 flex-1">
+            <span className="block truncate font-display text-base font-bold text-primary">{wedding.couple.shortNames}</span>
+            <span className="block text-xs font-normal text-ink/70">Tableau de bord</span>
+          </h1>
+          <button onClick={load} className="min-h-[44px] rounded-full px-3 py-2 text-sm font-semibold text-primary hover:bg-primary/5">
             Actualiser
           </button>
-          <button onClick={logout} className="flex h-10 w-10 items-center justify-center rounded-full bg-ink/5" aria-label="Se déconnecter">
+          <button onClick={logout} className="flex h-11 w-11 items-center justify-center rounded-full bg-ink/5" aria-label="Se déconnecter">
             <Icon name="logout" />
           </button>
         </div>
@@ -345,11 +345,11 @@ function Dashboard({ session, logout }: { session: string; logout: () => void })
         {tab === 'settings' && data && <SettingsPanel session={session} settings={data.settings} reserved={stats.reserved} onSaved={load} onUnauthorized={logout} />}
 
         <p className="pt-4 text-center text-sm text-ink/70">
-          <Link to="/" className="underline">
+          <Link to="/" className="inline-flex min-h-[44px] items-center underline">
             Voir l'invitation
           </Link>{' '}
           ·{' '}
-          <Link to="/scan" className="underline">
+          <Link to="/scan" className="inline-flex min-h-[44px] items-center underline">
             Ouvrir le scanner
           </Link>
         </p>

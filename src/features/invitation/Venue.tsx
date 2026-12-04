@@ -95,7 +95,7 @@ function MomentCard({ moment: m, last }: { moment: Moment; last: boolean }) {
           <Icon name="route" className="h-5 w-5" />
           Itinéraire
         </a>
-        <a href={googleCalendarUrl(m)} target="_blank" rel="noopener noreferrer" className="font-sans text-sm text-primary underline underline-offset-4">
+        <a href={googleCalendarUrl(m)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[44px] items-center px-3 font-sans text-sm text-primary underline underline-offset-4">
           Ajouter à Google Agenda
         </a>
       </div>

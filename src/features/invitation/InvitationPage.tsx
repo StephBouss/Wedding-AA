@@ -53,7 +53,7 @@ export default function InvitationPage() {
 
           <p className="mt-6 text-center font-sans text-[15px] text-cream/80">
             Déjà inscrit(e) ?{' '}
-            <Link to="/retrouver" className="font-semibold text-soft underline underline-offset-4">
+            <Link to="/retrouver" className="inline-flex min-h-[44px] items-center font-semibold text-soft underline underline-offset-4">
               Retrouver mon billet
             </Link>
           </p>

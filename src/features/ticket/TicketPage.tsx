@@ -126,7 +126,7 @@ export default function TicketPage() {
   if (state !== 'ok' || !ticket) {
     return (
       <main className="container-page flex min-h-dvh flex-col items-center justify-center gap-5 text-center">
-        <p className="font-display text-xl font-bold text-gold">{state === 'notfound' ? 'Billet introuvable' : 'Oups…'}</p>
+        <h1 className="font-display text-xl font-bold text-gold">{state === 'notfound' ? 'Billet introuvable' : 'Oups…'}</h1>
         <p className="text-ink/80">
           {state === 'notfound' ? 'Ce lien ne correspond à aucun billet. Vérifiez le lien, ou demandez aux mariés de vous le renvoyer.' : error}
         </p>
@@ -177,7 +177,7 @@ export default function TicketPage() {
               <Icon name="download" className="h-6 w-6" />
               {exporting ? 'Création de l’image…' : 'Télécharger mon billet'}
             </button>
-            <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="btn bg-[#1F8F4E] text-white shadow-lg hover:bg-[#1a7a43]">
+            <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="btn bg-[#17703D] text-white shadow-lg hover:bg-[#125a31]">
               <Icon name="whatsapp" className="h-6 w-6" />
               Partager sur WhatsApp
             </a>
@@ -201,7 +201,7 @@ export default function TicketPage() {
               href={mapsDirectionsUrl(m.place)}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-center font-sans text-sm text-cream/80 underline underline-offset-4"
+              className="inline-flex min-h-[44px] items-center justify-center text-center font-sans text-sm text-cream/80 underline underline-offset-4"
             >
               Itinéraire : {m.title.toLowerCase()} à {m.hour} ({m.place.name})
             </a>

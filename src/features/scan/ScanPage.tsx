@@ -127,7 +127,7 @@ function Scanner({ session, logout: signOut, who }: { session: string; logout: (
       ) : (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-6 px-6 text-center">
           <Icon name="camera" className="h-16 w-16 text-soft" />
-          <p className="text-xl font-semibold">Prête pour l'accueil des invités</p>
+          <h1 className="text-xl font-semibold">Prête pour l'accueil des invités</h1>
           <button
             className="btn-gold max-w-sm text-xl"
             onClick={() => {

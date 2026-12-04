@@ -217,7 +217,7 @@ function ShareActions({ invitation, primary = false }: { invitation: Invitation;
   if (primary) {
     return (
       <div className="mt-3 grid gap-2 sm:grid-cols-3">
-        <a href={whatsappLink(text)} target="_blank" rel="noopener noreferrer" className="btn min-h-[48px] bg-[#1F8F4E] text-white hover:bg-[#1a7a43]">
+        <a href={whatsappLink(text)} target="_blank" rel="noopener noreferrer" className="btn min-h-[48px] bg-[#17703D] text-white hover:bg-[#125a31]">
           <Icon name="whatsapp" />
           WhatsApp
         </a>

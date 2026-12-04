@@ -342,7 +342,7 @@ function SendStep({ sent, onClose }: { sent: Sent; onClose: () => void }) {
         Le billet est validé : son QR code est actif. Envoyez maintenant la confirmation à l’invité.
       </p>
       <pre className="max-h-48 overflow-y-auto whitespace-pre-wrap rounded-2xl bg-cream p-3 text-left font-sans text-sm text-ink/80">{text}</pre>
-      <a href={whatsappLink(text, sent.phone)} target="_blank" rel="noopener noreferrer" className="btn bg-[#1F8F4E] text-white shadow-lg hover:bg-[#1a7a43]">
+      <a href={whatsappLink(text, sent.phone)} target="_blank" rel="noopener noreferrer" className="btn bg-[#17703D] text-white shadow-lg hover:bg-[#125a31]">
         <Icon name="whatsapp" className="h-6 w-6" />
         Envoyer le billet sur WhatsApp
       </a>

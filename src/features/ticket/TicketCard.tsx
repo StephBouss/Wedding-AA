@@ -78,8 +78,10 @@ export const TicketCard = forwardRef<HTMLDivElement, Props>(function TicketCard(
 
         {/* Invité */}
         <div className="px-5 pb-5 pt-4 text-center">
-          <p className="font-serif text-[17px] italic text-gold">Billet de</p>
-          <p className="mt-0.5 break-words font-serif text-[30px] font-semibold leading-tight text-primary">{ticket.full_name}</p>
+          <h1>
+            <span className="block font-serif text-[17px] italic text-gold">Billet de</span>
+            <span className="mt-0.5 block break-words font-serif text-[30px] font-semibold leading-tight text-primary">{ticket.full_name}</span>
+          </h1>
           {ticket.companions && <p className="mt-1 text-sm text-ink/75">avec {ticket.companions}</p>}
           {confirmed ? (
             <>
