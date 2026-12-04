@@ -17,7 +17,7 @@ Le jour J, les hôtesses scannent les QR codes. Les mariés suivent tout depuis 
 | `/` | Tous | Invitation, compte à rebours, lieu + itinéraire, dress code, agenda (sans formulaire) |
 | `/i/<code>` | Invités | Lien d'invitation personnel : l'invitation + le formulaire, utilisable une fois |
 | `/billet/<jeton>` | Invités | Billet + QR code, téléchargement PNG, partage WhatsApp |
-| `/retrouver` | Invités | Retrouver son billet avec son numéro |
+| `/retrouver` | Invités | Billet perdu : contacter les mariés sur WhatsApp (pas de recherche par numéro) |
 | `/scan` | Hôtesses (PIN) | Scanner caméra, arrivées partielles, recherche manuelle, mode hors ligne |
 | `/admin` | Mariés (PIN) | Statistiques, liens d'invitation, validation des billets (table, places), messages, réglages, export CSV |
 
@@ -123,7 +123,7 @@ Pour changer la photo, remplacez `couple.webp` en gardant le même nom. Prenez u
 - Le QR code ne contient que l'URL `/billet/<jeton>?ref=<référence>`. Le jeton fait 192 bits d'aléatoire, et le nom n'y figure jamais.
 - **Accès au scanner limité au jour J** (onglet Hôtesses) : par défaut, les hôtesses ne peuvent se connecter que du 25/12 06:00 au 26/12 12:00 (colonnes `scanner_from` / `scanner_to` de `settings`). Hors de cette fenêtre, les codes ne sont même pas vérifiés et les sessions hôtesses sont refusées. Les mariés peuvent l'ouvrir pour des essais (« Ouvert ») ou le fermer.
 - Les hôtesses ne reçoivent que les **4 derniers chiffres** des numéros de téléphone (la recherche par numéro est faite par le serveur). À la déconnexion, la liste locale des invités est effacée du téléphone.
-- Anti force brute : 10 codes faux / 15 min par adresse IP, et 100 / heure au total **par rôle** (une attaque sur les codes hôtesses ne bloque pas les mariés). « Retrouver mon billet » : 30 / 10 min par IP et 300 / heure au total.
+- Anti force brute : 10 codes faux / 15 min par adresse IP, et 100 / heure au total **par rôle** (une attaque sur les codes hôtesses ne bloque pas les mariés). Pas de recherche de billet par numéro de téléphone : connaître le numéro d’un invité ne permet pas d’afficher son billet.
 - L'API n'accepte que du JSON (un formulaire d'un autre site ne peut pas l'appeler) et identifie le client par l'IP posée par Vercel (non falsifiable).
 - En-têtes HTTP ([vercel.json](vercel.json)) : CSP stricte (scripts du site uniquement), HSTS, interdiction d'affichage dans un cadre, `noindex` et aucun Referer sur les billets, l'admin et le scanner.
 
@@ -217,11 +217,10 @@ Les compteurs « entrés / réservés » sont affichés en haut de l'écran du s
 | Inscription → félicitations, billet « en attente » sans QR code | ✅ |
 | Admin : validation (table obligatoire, 1 ou 2 places) → QR code actif, message WhatsApp prêt | ✅ |
 | Billet en attente scanné → « Billet non validé », entrée refusée (aussi hors ligne) | ✅ |
-| Doublon de téléphone, même écrit autrement (`074…` / `+241 74…`) → « Retrouver mon billet » | ✅ |
+| Doublon de téléphone, même écrit autrement (`074…` / `+241 74…`) → « Ce numéro est déjà inscrit » | ✅ |
 | Capacité atteinte (globale, ou « il ne reste qu'1 place ») | ✅ |
 | Inscriptions fermées / date limite dépassée | ✅ |
 | Honeypot anti-robot, limitation des envois, téléphone invalide | ✅ |
-| Retrouver son billet par téléphone (trouvé / non trouvé) | ✅ |
 | Billet : QR code, téléchargement PNG haute résolution (≈ 940 × 2140 px) | ✅ (Chrome) |
 | Téléchargement du billet sur **Android** et **iPhone** (aperçu + appui long / partage) | 📱 |
 | Scan valide / double scan / billet invalide | ✅ (via recherche manuelle et tests SQL) |
@@ -250,7 +249,7 @@ public/design/          Visuels
 src/config/wedding.ts   ← la configuration du mariage
 src/lib/                API, téléphone (+241), agenda .ics, cartes, CSV, dates
 src/features/invitation Page d'accueil (faire-part, compte à rebours, lieu, dress code)
-src/features/rsvp       Inscription, retrouver son billet
+src/features/rsvp       Inscription, billet perdu
 src/features/ticket     Billet + export PNG
 src/features/scan       Scanner, résultats, recherche, mode hors ligne (IndexedDB)
 src/features/admin      Tableau de bord

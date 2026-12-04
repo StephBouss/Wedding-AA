@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { api, errorMessage, type PublicStatus } from '@/lib/api';
 import { normalizePhone } from '@/lib/phone';
 import { KEYS, storage } from '@/lib/storage';
@@ -99,23 +99,6 @@ export function RsvpForm({ inviteCode, onInviteUsed }: { inviteCode: string; onI
     }
   }
 
-  async function recoverTicket() {
-    setPending(true);
-    try {
-      const r = await api.findTicket(normalizePhone(phone) ?? phone);
-      if (r.status === 'ok') {
-        storage.set(KEYS.ticket, r.token);
-        navigate(`/billet/${r.token}`);
-      } else {
-        setErrors({ form: 'Impossible de retrouver le billet pour le moment. Réessayez plus tard.' });
-      }
-    } catch (err) {
-      setErrors({ form: errorMessage(err) });
-    } finally {
-      setPending(false);
-    }
-  }
-
   if (!statusLoaded) {
     return (
       <div className="py-8">
@@ -182,7 +165,7 @@ export function RsvpForm({ inviteCode, onInviteUsed }: { inviteCode: string; onI
           placeholder="077 12 34 56"
         />
         <p id="hint-phone" className={`mt-1 text-sm ${errors.phone ? 'font-medium text-red-700' : 'text-ink/60'}`}>
-          {errors.phone ?? 'Il vous permettra de retrouver votre billet.'}
+          {errors.phone ?? 'Les mariés pourront vous renvoyer votre billet sur WhatsApp.'}
         </p>
       </div>
 
@@ -225,9 +208,9 @@ export function RsvpForm({ inviteCode, onInviteUsed }: { inviteCode: string; onI
       {duplicate && (
         <div className="alert-info flex flex-col gap-3" role="alert">
           <p>Ce numéro est déjà inscrit. Vous avez déjà un billet !</p>
-          <button type="button" className="btn-primary" onClick={recoverTicket} disabled={pending}>
+          <Link to="/retrouver" className="btn-primary">
             Retrouver mon billet
-          </button>
+          </Link>
         </div>
       )}
 

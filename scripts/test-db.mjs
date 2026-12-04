@@ -149,10 +149,7 @@ ok('get_ticket renvoie le billet', r.full_name === 'Jean Mba' && r.party_size ==
 ok('get_ticket ne renvoie pas le téléphone', !('phone' in r));
 r = await rpc('get_ticket', ['jeton-bidon']);
 ok('get_ticket jeton inconnu → null', r === null);
-r = await rpc('find_ticket_by_phone', ['+24177123456']);
-ok('retrouver par téléphone', r.status === 'ok' && r.token === token1);
-r = await rpc('find_ticket_by_phone', ['066999999']);
-ok('téléphone non inscrit', r.status === 'not_found');
+ok('plus de recherche de billet par téléphone', (await throws(() => rpc('find_ticket_by_phone', ['+24177123456'])))?.includes('does not exist'));
 
 // --- Personnel -------------------------------------------------------------
 console.log('\nConnexion personnel');
@@ -456,19 +453,11 @@ await admin(`insert into public.rate_limits (bucket) select 'pinfail:hostess:66.
 ok('100 échecs hôtesses : connexion hôtesse bloquée', (await rpc('staff_login', ['hostess', pin1], '5.5.5.5')).status === 'rate_limited');
 ok('… mais les mariés peuvent toujours se connecter', (await rpc('staff_login', ['admin', '999999'], '5.5.5.5')).status === 'ok');
 await admin(`delete from public.rate_limits where bucket like 'pinfail:hostess:66.%'`);
-
-// Retrouver son billet : plafond global
-await admin(`insert into public.rate_limits (bucket) select 'find:*' from generate_series(1, 300)`);
-ok('« Retrouver mon billet » : plafond global', (await rpc('find_ticket_by_phone', ['065000001'], '4.4.4.4')).status === 'rate_limited');
-await admin(`delete from public.rate_limits where bucket = 'find:*'`);
-ok('… et normal ensuite', (await rpc('find_ticket_by_phone', ['065000001'], '4.4.4.4')).status === 'ok');
 ok('fonctions de sécurité privées', (await throws(() => asAnon('select private.scanner_open()')))?.includes('permission denied'));
 
 // --- Limitation --------------------------------------------------------------
 console.log('\nAnti-abus');
 let last;
-for (let i = 0; i < 31; i++) last = await rpc('find_ticket_by_phone', ['066999999'], '9.9.9.9');
-ok('31e recherche de billet bloquée', last.status === 'rate_limited');
 for (let i = 0; i < 11; i++) last = await rpc('staff_login', ['admin', '000000'], '8.8.8.8');
 ok('force brute PIN bloquée', last.status === 'rate_limited');
 ok('autre IP non bloquée', (await rpc('staff_login', ['admin', '999999'], '7.7.7.7')).status === 'ok');

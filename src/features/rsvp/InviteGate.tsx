@@ -56,7 +56,7 @@ export function InviteGate({ code, savedToken }: { code: string; savedToken: str
       </p>
       <p className="text-[15px] leading-relaxed text-ink/80">
         {state === 'used'
-          ? 'Chaque lien est personnel et ne sert qu’une seule fois. Si c’est votre invitation, votre billet vous attend : retrouvez-le avec votre numéro de téléphone.'
+          ? 'Chaque lien est personnel et ne sert qu’une seule fois. Si c’est votre invitation, votre billet vous attend : il est dans le lien reçu sur WhatsApp, et les mariés peuvent vous le renvoyer.'
           : 'Vérifiez que le lien reçu est complet, ou demandez aux mariés de vous en envoyer un nouveau.'}
       </p>
       {savedToken ? (

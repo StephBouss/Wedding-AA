@@ -16,7 +16,6 @@ const FUNCTIONS: Record<string, Record<string, string>> = {
   register_guest: { p_full_name: 'text', p_phone: 'text', p_party_size: 'int', p_companions: 'text', p_message: 'text', p_website: 'text', p_invite_code: 'text' },
   get_invitation: { p_code: 'text' },
   get_ticket: { p_token: 'text' },
-  find_ticket_by_phone: { p_phone: 'text' },
   staff_login: { p_role: 'text', p_pin: 'text' },
   hostess_set_pin: { p_pin: 'text', p_new_pin: 'text' },
   staff_logout: { p_session: 'text' },

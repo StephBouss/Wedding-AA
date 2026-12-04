@@ -197,11 +197,6 @@ export const api = {
 
   getTicket: (token: string) => rpc<Ticket | null>('get_ticket', { p_token: token }),
 
-  findTicket: (phone: string) =>
-    rpc<{ status: 'ok'; token: string } | { status: 'not_found' | 'invalid_phone' | 'rate_limited' }>('find_ticket_by_phone', {
-      p_phone: phone,
-    }),
-
   // ---------- Personnel -------------------------------------------------------
   login: (role: 'hostess' | 'admin', pin: string) => rpc<LoginResult>('staff_login', { p_role: role, p_pin: pin }),
   /** 1re connexion : l'hôtesse remplace son code provisoire par le sien (6 chiffres) */
