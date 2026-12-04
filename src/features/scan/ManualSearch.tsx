@@ -77,7 +77,7 @@ export function ManualSearch({
                     <span className="block truncate text-lg font-bold">{g.full_name}</span>
                     <span className="block text-sm text-ink/65">
                       {g.ref ? `${g.ref} · ` : ''}
-                      {g.phone ? formatPhone(g.phone) : ''}
+                      {g.phone ? formatPhone(g.phone) : g.phone_hint ? `tél. •• ${g.phone_hint}` : ''}
                       {g.table_number ? ` · ${tableLabel(g.table_number)}` : ''}
                       {g.companions ? ` · avec ${g.companions}` : ''}
                     </span>

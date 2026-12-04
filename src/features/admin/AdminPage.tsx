@@ -323,7 +323,7 @@ function Dashboard({ session, logout }: { session: string; logout: () => void })
         )}
 
         {tab === 'hostesses' && (
-          <HostessesPanel session={session} hostesses={data?.hostesses ?? []} onChanged={load} onUnauthorized={logout} />
+          data && <HostessesPanel session={session} hostesses={data.hostesses ?? []} settings={data.settings} onChanged={load} onUnauthorized={logout} />
         )}
 
         {tab === 'invitations' && <InvitationsPanel session={session} invitations={invitations} onChanged={load} onUnauthorized={logout} />}

@@ -199,7 +199,8 @@ export function useCheckinEngine(session: string, onUnauthorized: () => void) {
             (g) =>
               g.full_name.toLowerCase().includes(s) ||
               (g.companions ?? '').toLowerCase().includes(s) ||
-              (digits.length >= 4 && (g.phone ?? '').includes(digits)) ||
+              // hors ligne : seuls les 4 derniers chiffres du numéro sont connus
+              (digits.length >= 4 && ((g.phone ?? '').includes(digits) || (!!g.phone_hint && digits.endsWith(g.phone_hint)))) ||
               matchesRef(g.ref, s),
           )
           .slice(0, 20);

@@ -5,7 +5,7 @@
  * Chaque validation a un `client_id` unique : la synchronisation peut être
  * rejouée sans risque de compter deux fois la même entrée.
  */
-import { createStore, get, set } from 'idb-keyval';
+import { createStore, del, get, set } from 'idb-keyval';
 import type { Guest, ScanStatus } from '@/lib/api';
 
 const store = createStore('mariage-scanner', 'kv');
@@ -15,6 +15,8 @@ export type Snapshot = { generated_at: string; guests: Guest[] };
 
 export const loadSnapshot = () => get<Snapshot>('snapshot', store).then((s) => s ?? null);
 export const saveSnapshot = (s: Snapshot) => set('snapshot', s, store);
+/** Efface la liste locale (déconnexion) ; les validations non synchronisées sont gardées */
+export const clearSnapshot = () => del('snapshot', store).catch(() => {});
 export const loadQueue = () => get<Pending[]>('queue', store).then((q) => q ?? []);
 export const saveQueue = (q: Pending[]) => set('queue', q, store);
 

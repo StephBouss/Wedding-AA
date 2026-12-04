@@ -43,6 +43,7 @@ const FUNCTIONS: Record<string, Record<string, string>> = {
   admin_delete_invitation: { p_session: 'text', p_id: 'uuid' },
   admin_delete_guest: { p_session: 'text', p_id: 'uuid' },
   admin_rename_hostess: { p_session: 'text', p_id: 'int', p_name: 'text' },
+  admin_set_scanner_access: { p_session: 'text', p_mode: 'text' },
   admin_hostess_pin: { p_session: 'text', p_id: 'int', p_action: 'text' },
   admin_update_settings: { p_session: 'text', p_capacity: 'int', p_max_party_size: 'int', p_rsvp_open: 'boolean', p_rsvp_deadline: 'timestamptz' },
 };

@@ -5,6 +5,8 @@ import { KEYS, storage } from '@/lib/storage';
 
 type Role = 'hostess' | 'admin';
 
+const SCANNER_CLOSED = 'Le scanner n’est pas encore ouvert : il s’ouvre le jour du mariage. Pour un essai avant, demandez aux mariés de l’ouvrir.';
+
 /**
  * Écran de code PIN. Le PIN est vérifié côté serveur, qui renvoie un jeton
  * de session conservé sur l'appareil (la session reste ouverte pour la soirée).
@@ -89,6 +91,7 @@ export function PinGate({
       else if (r.status === 'change_required') setChange({ pin: pin.trim(), name: r.hostess?.name ?? '' });
       else if (r.status === 'invalid_pin') setError('Code PIN incorrect.');
       else if (r.status === 'rate_limited') setError('Trop de tentatives. Patientez 15 minutes.');
+      else if (r.status === 'scanner_closed') setError(SCANNER_CLOSED);
       else if (r.status === 'not_configured')
         setError(role === 'hostess' ? 'Aucun code hôtesse n’a encore été créé : demandez-le aux mariés.' : 'Le code PIN n’a pas encore été défini (voir README).');
       else setError('Erreur inattendue.');
@@ -114,6 +117,7 @@ export function PinGate({
         setNewPin('');
         setConfirmPin('');
       } else if (r.status === 'invalid_format') setError('Votre code doit faire exactement 6 chiffres.');
+      else if (r.status === 'scanner_closed') setError(SCANNER_CLOSED);
       else if (r.status === 'rate_limited') setError('Trop de tentatives. Patientez 15 minutes.');
       else {
         // le code provisoire n'est plus valable (déjà changé, ou régénéré par les mariés)

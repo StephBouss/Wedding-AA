@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { api, errorMessage, UnauthorizedError, type Hostess } from '@/lib/api';
+import { api, errorMessage, UnauthorizedError, type AdminSettings, type Hostess, type ScannerAccess } from '@/lib/api';
 import { fmtDateTime, fmtTime } from '@/lib/event';
 
 /**
@@ -11,11 +11,13 @@ import { fmtDateTime, fmtTime } from '@/lib/event';
 export function HostessesPanel({
   session,
   hostesses,
+  settings,
   onChanged,
   onUnauthorized,
 }: {
   session: string;
   hostesses: Hostess[];
+  settings: AdminSettings;
   onChanged: () => void;
   onUnauthorized: () => void;
 }) {
@@ -47,8 +49,53 @@ export function HostessesPanel({
     } else setError('Impossible de modifier ce code. Réessayez.');
   }
 
+  async function setAccess(mode: ScannerAccess) {
+    if (mode === 'closed' && !confirm('Fermer le scanner ? Les hôtesses connectées seront déconnectées.')) return;
+    const r = await run(() => api.adminSetScannerAccess(session, mode));
+    if (r?.status === 'ok') onChanged();
+    else if (r) setError('Réglage refusé.');
+  }
+
+  const access = settings.scanner_access ?? 'auto';
+  const isOpen = settings.scanner_open ?? true;
+
   return (
     <section className="flex flex-col gap-4">
+      {/* Accès au scanner : par défaut seulement le jour J (rien à deviner avant) */}
+      <fieldset className="card flex flex-col gap-3">
+        <legend className="sr-only">Accès des hôtesses au scanner</legend>
+        <p className="text-[15px]">
+          <span className={`mr-2 inline-block h-2.5 w-2.5 rounded-full ${isOpen ? 'bg-emerald-500' : 'bg-red-500'}`} aria-hidden="true" />
+          <strong>{isOpen ? 'Scanner ouvert.' : 'Scanner fermé.'}</strong>{' '}
+          <span className="text-ink/65">{isOpen ? 'Les hôtesses peuvent se connecter.' : 'Aucune hôtesse ne peut se connecter.'}</span>
+        </p>
+        <div className="grid gap-2 sm:grid-cols-3">
+          {(
+            [
+              ['auto', 'Jour J seulement', `Du ${fmtDateTime(settings.scanner_from)} au ${fmtDateTime(settings.scanner_to)}`],
+              ['open', 'Ouvert', 'Pour les essais avant le jour J'],
+              ['closed', 'Fermé', 'Personne, même le jour J'],
+            ] as const
+          ).map(([mode, label, hint]) => (
+            <button
+              key={mode}
+              type="button"
+              aria-pressed={access === mode}
+              onClick={() => access !== mode && setAccess(mode)}
+              className={`rounded-2xl border px-3 py-2.5 text-left transition ${
+                access === mode ? 'border-primary bg-primary/5 ring-1 ring-primary' : 'border-ink/10 bg-white hover:border-primary/40'
+              }`}
+            >
+              <span className="block text-[15px] font-bold text-ink">{label}</span>
+              <span className="block text-[13px] text-ink/65">{hint}</span>
+            </button>
+          ))}
+        </div>
+        {access === 'open' && (
+          <p className="text-[13px] font-semibold text-amber-800">Pensez à revenir sur « Jour J seulement » après vos essais.</p>
+        )}
+      </fieldset>
+
       <div className="card flex flex-col gap-2 text-[15px] text-ink/80">
         <p>
           <strong className="text-ink">{active}</strong> hôtesse{active > 1 ? 's' : ''} sur {hostesses.length} {active > 1 ? 'ont' : 'a'} un code

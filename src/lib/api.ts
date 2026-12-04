@@ -112,7 +112,10 @@ export type Guest = {
   checked_in_by?: string | null;
   /** historique des entrées (admin) */
   checkins?: CheckinEntry[];
+  /** numéro complet : mariés seulement */
   phone?: string;
+  /** 4 derniers chiffres du numéro : ce que reçoivent les hôtesses */
+  phone_hint?: string;
   message?: string | null;
   created_at?: string;
   confirmed_at?: string | null;
@@ -134,7 +137,7 @@ export type LoginResult =
   | { status: 'ok'; session: string; role: 'hostess' | 'admin'; expires_at: string; hostess?: StaffWho }
   /** 1re connexion d'une hôtesse : son code provisoire doit être remplacé */
   | { status: 'change_required'; hostess: StaffWho }
-  | { status: 'invalid_pin' | 'rate_limited' | 'not_configured' | 'invalid' };
+  | { status: 'invalid_pin' | 'rate_limited' | 'not_configured' | 'invalid' | 'scanner_closed' };
 
 export type LiveStats = { guests: number; reserved: number; checked_in: number; capacity: number };
 
@@ -146,7 +149,14 @@ export type AdminSettings = {
   /** places par table (le serveur refuse un placement au-delà) */
   seats_per_table?: number;
   hostess_pin_set: boolean;
+  /** accès des hôtesses au scanner : auto = jour J seulement */
+  scanner_access?: ScannerAccess;
+  scanner_from?: string;
+  scanner_to?: string;
+  /** les hôtesses peuvent-elles se connecter en ce moment ? */
+  scanner_open?: boolean;
 };
+export type ScannerAccess = 'auto' | 'open' | 'closed';
 /** Profil d'hôtesse (10 au total) ; son code PIN n'est jamais renvoyé, sauf à la génération */
 export type Hostess = {
   id: number;
@@ -258,6 +268,8 @@ export const api = {
   adminRenameHostess: (session: string, id: number, name: string) =>
     rpc<SimpleStatus>('admin_rename_hostess', { p_session: session, p_id: id, p_name: name }),
   /** 'generate' : nouveau code (renvoyé une seule fois) · 'clear' : plus de code */
+  adminSetScannerAccess: (session: string, mode: ScannerAccess) =>
+    rpc<{ status: 'ok'; open: boolean } | { status: 'invalid' }>('admin_set_scanner_access', { p_session: session, p_mode: mode }),
   adminHostessPin: (session: string, id: number, action: 'generate' | 'clear') =>
     rpc<{ status: 'ok'; pin: string | null } | { status: 'invalid' | 'not_found' | 'error' }>('admin_hostess_pin', {
       p_session: session,

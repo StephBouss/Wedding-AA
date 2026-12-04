@@ -8,7 +8,7 @@ import { CameraScanner } from './CameraScanner';
 import { ManualSearch } from './ManualSearch';
 import { ResultPanel, type PanelState } from './ResultPanel';
 import { useCheckinEngine } from './useCheckinEngine';
-import { feedback, parseQr, statusOf, unlockAudio } from './offline';
+import { clearSnapshot, feedback, parseQr, statusOf, unlockAudio } from './offline';
 
 export default function ScanPage() {
   return (
@@ -18,7 +18,12 @@ export default function ScanPage() {
   );
 }
 
-function Scanner({ session, logout, who }: { session: string; logout: () => void; who: string | null }) {
+function Scanner({ session, logout: signOut, who }: { session: string; logout: () => void; who: string | null }) {
+  // à la déconnexion (ou session refusée), la liste des invités quitte le téléphone
+  const logout = useCallback(() => {
+    clearSnapshot();
+    signOut();
+  }, [signOut]);
   const engine = useCheckinEngine(session, logout);
   const [started, setStarted] = useState(false);
   const [panel, setPanel] = useState<PanelState | null>(null);

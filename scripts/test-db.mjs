@@ -24,6 +24,8 @@ await db.exec(`
 
 const dir = 'db/migrations';
 for (const f of readdirSync(dir).sort()) await db.exec(readFileSync(join(dir, f), 'utf8'));
+// les tests tournent hors du jour J : scanner ouvert (la fenêtre est testée plus bas)
+await db.exec(`update public.settings set scanner_access = 'open'`);
 
 // --- Petit framework -----------------------------------------------------
 let pass = 0, fail = 0;
@@ -241,7 +243,7 @@ ok('recherche par nom', r.length === 1 && r[0].full_name === 'Jean Mba');
 r = await rpc('search_guests', ['marie', hs]);
 ok('recherche par accompagnant', r.length === 1);
 r = await rpc('search_guests', ['1234', hs]);
-ok('recherche par téléphone', r.length === 1 && r[0].phone === '+24177123456');
+ok('recherche par téléphone : 4 derniers chiffres seulement', r.length === 1 && r[0].phone_hint === '3456' && !('phone' in r[0]), JSON.stringify(r[0]));
 r = await rpc('get_live_stats', [hs]);
 ok('compteur en direct', r.reserved === 3 && r.checked_in === 3 && r.guests === 2, JSON.stringify(r));
 r = await rpc('hostess_snapshot', [hs]);
@@ -419,6 +421,48 @@ ok('code retiré : déconnectée', r.status === 'ok' && (await rpc('staff_check'
 ok('historique conservé après retrait du code', (await admin('select count(*)::int n from public.checkins where hostess_id = 2')).rows[0].n === 1);
 ok('fonctions hôtesses privées', (await throws(() => asAnon('select private.hostesses_json()')))?.includes('permission denied'));
 ok('ouverture de session privée', (await throws(() => asAnon("select private.open_session('admin', null)")))?.includes('permission denied'));
+
+// --- Sécurité renforcée ---------------------------------------------------------
+console.log('\nSécurité renforcée');
+const hsA = (await rpc('staff_login', ['hostess', pin1])).session;
+r = await rpc('hostess_snapshot', [hsA]);
+ok('liste hors ligne : aucun numéro complet', r.guests.length > 0 && r.guests.every((g) => !('phone' in g) && /^\d{4}$/.test(g.phone_hint)), JSON.stringify(r.guests[0]));
+ok('liste hors ligne : ni messages ni historique privé', r.guests.every((g) => !('message' in g) && !('checkins' in g)));
+
+// Fenêtre du jour J (automatique) : fermée avant
+await admin(`update public.settings set scanner_access = 'auto', scanner_from = now() + interval '1 day', scanner_to = now() + interval '2 days'`);
+r = await rpc('staff_login', ['hostess', pin1]);
+ok('avant le jour J : connexion hôtesse refusée', r.status === 'scanner_closed' && !r.session, JSON.stringify(r));
+ok('avant le jour J : code non vérifié (aucun échec compté)', (await rpc('staff_login', ['hostess', '000000'])).status === 'scanner_closed');
+ok('avant le jour J : session hôtesse inutilisable', (await throws(() => rpc('scan_ticket', [tTrace, hsA])))?.includes('unauthorized'));
+ok('avant le jour J : staff_check → session invalide', (await rpc('staff_check', [hsA])).valid === false);
+ok('avant le jour J : choix du code refusé', (await rpc('hostess_set_pin', ['000000', '482910'])).status === 'scanner_closed');
+ok('avant le jour J : les mariés scannent toujours', (await rpc('scan_ticket', [tTrace, as])).status !== undefined);
+r = await rpc('admin_overview', [as]);
+ok('admin : état du scanner', r.settings.scanner_access === 'auto' && r.settings.scanner_open === false, JSON.stringify(r.settings));
+await admin(`update public.settings set scanner_from = now() - interval '1 hour'`);
+ok('pendant le jour J : la session revit', (await rpc('staff_check', [hsA])).valid === true);
+ok('pendant le jour J : connexion hôtesse', (await rpc('staff_login', ['hostess', pin1])).status === 'ok');
+r = await rpc('admin_set_scanner_access', [as, 'closed']);
+ok('fermé à la main : hôtesses déconnectées', r.status === 'ok' && r.open === false && (await rpc('staff_check', [hsA])).valid === false);
+ok('fermé à la main : connexion refusée', (await rpc('staff_login', ['hostess', pin1])).status === 'scanner_closed');
+ok('mode invalide refusé', (await rpc('admin_set_scanner_access', [as, 'toujours'])).status === 'invalid');
+ok('une hôtesse ne règle pas le scanner', (await throws(() => rpc('admin_set_scanner_access', [hsA, 'open'])))?.includes('unauthorized'));
+r = await rpc('admin_set_scanner_access', [as, 'open']);
+ok('ouvert à la main (tests)', r.open === true && (await rpc('staff_login', ['hostess', pin1])).status === 'ok');
+
+// Force brute séparée par rôle
+await admin(`insert into public.rate_limits (bucket) select 'pinfail:hostess:66.0.0.' || n from generate_series(1, 100) n`);
+ok('100 échecs hôtesses : connexion hôtesse bloquée', (await rpc('staff_login', ['hostess', pin1], '5.5.5.5')).status === 'rate_limited');
+ok('… mais les mariés peuvent toujours se connecter', (await rpc('staff_login', ['admin', '999999'], '5.5.5.5')).status === 'ok');
+await admin(`delete from public.rate_limits where bucket like 'pinfail:hostess:66.%'`);
+
+// Retrouver son billet : plafond global
+await admin(`insert into public.rate_limits (bucket) select 'find:*' from generate_series(1, 300)`);
+ok('« Retrouver mon billet » : plafond global', (await rpc('find_ticket_by_phone', ['065000001'], '4.4.4.4')).status === 'rate_limited');
+await admin(`delete from public.rate_limits where bucket = 'find:*'`);
+ok('… et normal ensuite', (await rpc('find_ticket_by_phone', ['065000001'], '4.4.4.4')).status === 'ok');
+ok('fonctions de sécurité privées', (await throws(() => asAnon('select private.scanner_open()')))?.includes('permission denied'));
 
 // --- Limitation --------------------------------------------------------------
 console.log('\nAnti-abus');

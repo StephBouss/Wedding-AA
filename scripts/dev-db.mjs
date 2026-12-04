@@ -11,8 +11,9 @@ export async function createDemoExec({ seed = true } = {}) {
   const db = await PGlite.create({ extensions: { pgcrypto } });
   for (const f of readdirSync('db/migrations').sort()) await db.exec(readFileSync(join('db/migrations', f), 'utf8'));
   await db.exec(readFileSync('db/set-pins.sql', 'utf8').replace('CHANGEZ-MOI-ADMIN', '999999'));
-  // deux hôtesses de démo avec leur propre code
+  // deux hôtesses de démo avec leur propre code ; scanner ouvert (pas de fenêtre jour J en démo)
   await db.exec(`
+    update public.settings set scanner_access = 'open';
     update public.hostesses set name = 'Sandrine', pin_hash = extensions.crypt('111111', extensions.gen_salt('bf', 8)), pin_set_at = now() where id = 1;
     -- Hôtesse 2 : code provisoire, elle choisit le sien à la 1re connexion
     update public.hostesses set pin_hash = extensions.crypt('222222', extensions.gen_salt('bf', 8)), pin_set_at = now(), pin_temporary = true where id = 2;

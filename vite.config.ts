@@ -45,6 +45,11 @@ function devApi(env: Record<string, string>, mode: string): Plugin {
           res.statusCode = 405;
           return res.end();
         }
+        // même règle qu'en production (api/rpc/[fn].ts) : JSON obligatoire
+        if (!String(req.headers['content-type'] ?? '').toLowerCase().startsWith('application/json')) {
+          res.statusCode = 415;
+          return res.end(JSON.stringify({ code: 'unsupported', message: 'JSON attendu' }));
+        }
         const mod = (await server.ssrLoadModule('/api/_lib/rpc.ts')) as typeof import('./api/_lib/rpc');
         exec ??= useNeon
           ? mod.neonExec(env.DATABASE_URL)

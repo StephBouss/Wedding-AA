@@ -45,7 +45,7 @@ Autres commandes :
 | Commande | Rôle |
 |---|---|
 | `npm run build` | Vérification TypeScript + build de production |
-| `npm run test:db` | 169 tests automatiques de la base (sécurité, capacité, scans…) |
+| `npm run test:db` | 190 tests automatiques de la base (sécurité, capacité, scans…) |
 | `npm run db:migrate` | Applique les migrations SQL sur Neon |
 | `npm run db:pins -- 654321` | Définit le PIN admin (les codes des hôtesses se créent dans l'espace des mariés) |
 
@@ -120,7 +120,12 @@ Pour changer la photo, remplacez `couple.webp` en gardant le même nom. Prenez u
   - validation d'entrée **atomique** (deux hôtesses ne peuvent pas faire entrer plus de personnes que prévu) ;
   - limitation anti-abus.
 - RLS est activée sur toutes les tables, et tous les droits sont retirés aux rôles `anon` et `authenticated`.
-- Le QR code ne contient que l'URL `/billet/<jeton>`. Le jeton fait 192 bits d'aléatoire, et le nom n'y figure jamais.
+- Le QR code ne contient que l'URL `/billet/<jeton>?ref=<référence>`. Le jeton fait 192 bits d'aléatoire, et le nom n'y figure jamais.
+- **Accès au scanner limité au jour J** (onglet Hôtesses) : par défaut, les hôtesses ne peuvent se connecter que du 25/12 06:00 au 26/12 12:00 (colonnes `scanner_from` / `scanner_to` de `settings`). Hors de cette fenêtre, les codes ne sont même pas vérifiés et les sessions hôtesses sont refusées. Les mariés peuvent l'ouvrir pour des essais (« Ouvert ») ou le fermer.
+- Les hôtesses ne reçoivent que les **4 derniers chiffres** des numéros de téléphone (la recherche par numéro est faite par le serveur). À la déconnexion, la liste locale des invités est effacée du téléphone.
+- Anti force brute : 10 codes faux / 15 min par adresse IP, et 100 / heure au total **par rôle** (une attaque sur les codes hôtesses ne bloque pas les mariés). « Retrouver mon billet » : 30 / 10 min par IP et 300 / heure au total.
+- L'API n'accepte que du JSON (un formulaire d'un autre site ne peut pas l'appeler) et identifie le client par l'IP posée par Vercel (non falsifiable).
+- En-têtes HTTP ([vercel.json](vercel.json)) : CSP stricte (scripts du site uniquement), HSTS, interdiction d'affichage dans un cadre, `noindex` et aucun Referer sur les billets, l'admin et le scanner.
 
 ### Mise en place (déjà faite sur votre base)
 
