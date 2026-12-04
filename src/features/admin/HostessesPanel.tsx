@@ -126,7 +126,7 @@ export function HostessesPanel({
             <div className="flex items-start gap-3">
               <span
                 className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-engraved text-[17px] font-bold ${
-                  h.pin_set ? 'bg-primary text-white' : 'bg-ink/5 text-ink/50'
+                  h.pin_set ? 'bg-primary text-white' : 'bg-ink/5 text-ink/70'
                 }`}
                 aria-hidden="true"
               >

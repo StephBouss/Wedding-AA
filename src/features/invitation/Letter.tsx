@@ -34,7 +34,7 @@ export function Letter() {
 
         <Ornament className="my-9" reveal />
 
-        <blockquote data-reveal="write" className="font-script text-[34px] leading-[1.2] text-accent md:text-[42px]">
+        <blockquote data-reveal="write" className="font-script text-[34px] leading-[1.2] text-gold md:text-[42px]">
           {texts.quote.replace(/[«»]/g, '').trim()}
         </blockquote>
 

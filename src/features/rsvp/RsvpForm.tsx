@@ -164,14 +164,14 @@ export function RsvpForm({ inviteCode, onInviteUsed }: { inviteCode: string; onI
           aria-describedby="hint-phone"
           placeholder="077 12 34 56"
         />
-        <p id="hint-phone" className={`mt-1 text-sm ${errors.phone ? 'font-medium text-red-700' : 'text-ink/60'}`}>
+        <p id="hint-phone" className={`mt-1 text-sm ${errors.phone ? 'font-medium text-red-700' : 'text-ink/70'}`}>
           {errors.phone ?? 'Les mariés pourront vous renvoyer votre billet sur WhatsApp.'}
         </p>
       </div>
 
       {/* Le nombre de places n'est pas choisi ici : les mariés l'ajustent eux-mêmes */}
       <p className="flex items-start gap-3 rounded-2xl border border-accent/40 bg-accent/5 px-4 py-3 text-left text-[15px] leading-snug text-ink/85">
-        <Icon name="ticket" className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
+        <Icon name="ticket" className="mt-0.5 h-5 w-5 shrink-0 text-gold" />
         <span>
           Votre billet est nominatif. Après votre réponse, les mariés le valident et vous attribuent votre table et le nombre de places
           (si vous venez accompagné(e)). Vous recevrez la confirmation sur WhatsApp.
@@ -180,7 +180,7 @@ export function RsvpForm({ inviteCode, onInviteUsed }: { inviteCode: string; onI
 
       <div>
         <label htmlFor="message" className="label">
-          Un petit mot pour les mariés <span className="font-normal text-ink/60">(facultatif)</span>
+          Un petit mot pour les mariés <span className="font-normal text-ink/70">(facultatif)</span>
         </label>
         <textarea
           id="message"

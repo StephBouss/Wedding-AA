@@ -125,7 +125,8 @@ export const wedding = {
   theme: {
     night: '#0E1F5E', // velours bleu nuit (fonds premium)
     primary: '#1E3F9E', // bleu roi
-    accent: '#B8933A', // or
+    accent: '#B8933A', // or (décors, bordures, fonds sombres)
+    gold: '#8A6A1F', // or profond : textes et icônes sur fond clair (contraste ≥ 4,5)
     soft: '#F2C94C', // jaune fleur
     cream: '#FFFCF5', // papier ivoire
     ink: '#1A2140', // encre

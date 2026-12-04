@@ -100,7 +100,7 @@ export function InvitationsPanel({
             placeholder="Ex. Tante Marie"
             aria-describedby="inv-label-hint"
           />
-          <p id="inv-label-hint" className="mt-1 text-sm text-ink/60">
+          <p id="inv-label-hint" className="mt-1 text-sm text-ink/70">
             Visible par vous seuls. Le message d’invitation commence par « Bonjour {label.trim() || '…'} ».
           </p>
         </div>
@@ -155,7 +155,7 @@ export function InvitationsPanel({
           <li key={i.id} className="rounded-2xl border border-ink/10 bg-white px-4 py-3 shadow-sm">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="truncate font-bold">{i.label ?? <span className="font-normal italic text-ink/55">Sans nom</span>}</p>
+                <p className="truncate font-bold">{i.label ?? <span className="font-normal italic text-ink/70">Sans nom</span>}</p>
                 <p className="text-sm text-ink/65">
                   {i.used_at
                     ? `${i.guest_name ? `Inscrit : ${i.guest_name}` : 'Invité supprimé'} · ${fmtDateTime(i.used_at)}`
@@ -182,7 +182,7 @@ export function InvitationsPanel({
         ))}
       </ul>
       {!list.length && (
-        <p className="py-8 text-center text-ink/60">
+        <p className="py-8 text-center text-ink/70">
           {invitations.length ? 'Aucun lien pour ce filtre.' : 'Aucun lien pour le moment : créez le premier ci-dessus.'}
         </p>
       )}

@@ -453,6 +453,14 @@ await admin(`insert into public.rate_limits (bucket) select 'pinfail:hostess:66.
 ok('100 échecs hôtesses : connexion hôtesse bloquée', (await rpc('staff_login', ['hostess', pin1], '5.5.5.5')).status === 'rate_limited');
 ok('… mais les mariés peuvent toujours se connecter', (await rpc('staff_login', ['admin', '999999'], '5.5.5.5')).status === 'ok');
 await admin(`delete from public.rate_limits where bucket like 'pinfail:hostess:66.%'`);
+// Jour J : les hôtesses partagent le Wi-Fi de la salle (même IP)
+for (let i = 0; i < 12; i++) await rpc('staff_login', ['hostess', '000000'], '9.9.9.9');
+ok('même Wi-Fi : 12 fautes de frappe ne bloquent pas les hôtesses', (await rpc('staff_login', ['hostess', pin1], '9.9.9.9')).status === 'ok');
+ok('… ni les mariés sur ce réseau', (await rpc('staff_login', ['admin', '999999'], '9.9.9.9')).status === 'ok');
+for (let i = 0; i < 20; i++) await rpc('staff_login', ['hostess', '000000'], '9.9.9.9');
+ok('30 échecs hôtesses par IP : bloqué', (await rpc('staff_login', ['hostess', pin1], '9.9.9.9')).status === 'rate_limited');
+ok('… les mariés restent autorisés sur cette IP', (await rpc('staff_login', ['admin', '999999'], '9.9.9.9')).status === 'ok');
+await admin(`delete from public.rate_limits where bucket like 'pinfail:hostess:9.9.9.9'`);
 ok('fonctions de sécurité privées', (await throws(() => asAnon('select private.scanner_open()')))?.includes('permission denied'));
 
 // --- Limitation --------------------------------------------------------------

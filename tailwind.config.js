@@ -11,6 +11,7 @@ export default {
         night: v('night'), // velours bleu nuit
         primary: v('primary'), // bleu roi
         accent: v('accent'), // or
+        gold: v('gold'), // or profond lisible sur fond clair
         soft: v('soft'), // jaune fleur
         cream: v('cream'), // papier ivoire
         ink: v('ink'), // encre

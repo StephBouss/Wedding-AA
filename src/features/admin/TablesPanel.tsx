@@ -81,8 +81,8 @@ export function TablesPanel({
                     <strong className="text-ink">{t.seats}</strong>/{t.capacity}
                   </span>
                 </span>
-                <FillBar size="sm" value={t.seats} max={t.capacity} />
-                <span className={`text-[13px] font-semibold ${left < 0 ? 'text-red-700' : left === 0 ? 'text-ink/60' : left < 3 ? 'text-amber-800' : 'text-emerald-800'}`}>
+                <FillBar size="sm" value={t.seats} max={t.capacity} decorative />
+                <span className={`text-[13px] font-semibold ${left < 0 ? 'text-red-700' : left === 0 ? 'text-ink/70' : left < 3 ? 'text-amber-800' : 'text-emerald-800'}`}>
                   {left > 0 ? `${left} place${left > 1 ? 's' : ''} libre${left > 1 ? 's' : ''}` : left === 0 ? 'Complète' : `${-left} place${-left > 1 ? 's' : ''} de trop`}
                 </span>
                 {people.length > 0 && (

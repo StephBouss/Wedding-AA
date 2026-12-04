@@ -29,7 +29,7 @@ export default function App() {
 function NotFound() {
   return (
     <main className="container-page flex min-h-dvh flex-col items-center justify-center gap-6 text-center">
-      <p className="font-display text-2xl text-accent">Page introuvable</p>
+      <p className="font-display text-2xl text-gold">Page introuvable</p>
       <Link to="/" className="btn-primary max-w-xs">
         Voir l'invitation
       </Link>

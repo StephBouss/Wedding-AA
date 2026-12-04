@@ -53,12 +53,12 @@ export const TicketCard = forwardRef<HTMLDivElement, Props>(function TicketCard(
           />
           <img src={images.rings} alt="" width={160} height={111} className="relative mx-auto h-auto w-11" />
           <p className="font-script text-[38px] leading-tight text-primary">{couple.shortNames}</p>
-          <p className="font-serif text-[19px] italic text-accent">{event.title}</p>
+          <p className="font-serif text-[19px] italic text-gold">{event.title}</p>
           <p className="mt-1 font-sans text-[15px] font-semibold text-ink">{eventDateLong}</p>
           <dl className="mx-auto mt-3 grid max-w-[18rem] grid-cols-[auto_1fr] gap-x-3 gap-y-2 text-left">
             {program.map((m) => (
               <div key={m.id} className="contents">
-                <dt className="text-[16px] font-semibold text-accent"><Hour date={m.start} /></dt>
+                <dt className="text-[16px] font-semibold text-gold"><Hour date={m.start} /></dt>
                 <dd className="font-sans text-[14px] font-semibold leading-snug text-primary">
                   {m.title}
                   <br />
@@ -78,7 +78,7 @@ export const TicketCard = forwardRef<HTMLDivElement, Props>(function TicketCard(
 
         {/* Invité */}
         <div className="px-5 pb-5 pt-4 text-center">
-          <p className="font-serif text-[17px] italic text-accent">Billet de</p>
+          <p className="font-serif text-[17px] italic text-gold">Billet de</p>
           <p className="mt-0.5 break-words font-serif text-[30px] font-semibold leading-tight text-primary">{ticket.full_name}</p>
           {ticket.companions && <p className="mt-1 text-sm text-ink/75">avec {ticket.companions}</p>}
           {confirmed ? (
@@ -111,7 +111,7 @@ export const TicketCard = forwardRef<HTMLDivElement, Props>(function TicketCard(
             </>
           ) : (
             <div className="mx-auto mt-4 flex w-[260px] max-w-full flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-accent/60 bg-cream px-4 py-6">
-              <Icon name="hourglass" className="h-9 w-9 text-accent" />
+              <Icon name="hourglass" className="h-9 w-9 text-gold" />
               <p className="font-serif text-[21px] font-semibold leading-snug text-primary">En attente de validation</p>
               <p className="text-sm leading-snug text-ink/75">Votre table et votre QR code s’afficheront ici dès que les mariés auront validé votre billet.</p>
             </div>

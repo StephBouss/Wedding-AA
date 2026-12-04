@@ -28,7 +28,7 @@ export function Venue() {
             <Icon name="calendar" />
             Ajouter à mon agenda
           </button>
-          <p className="font-sans text-[13px] text-ink/60">Ajoute la cérémonie et la soirée, avec un rappel la veille.</p>
+          <p className="font-sans text-[13px] text-ink/70">Ajoute la cérémonie et la soirée, avec un rappel la veille.</p>
         </div>
       </div>
     </section>
@@ -45,7 +45,7 @@ function MomentCard({ moment: m, last }: { moment: Moment; last: boolean }) {
       {!last && <span className="absolute -bottom-14 left-[7px] top-7 w-px bg-accent/40 md:hidden" aria-hidden="true" />}
 
       <div data-reveal="" className="md:text-center">
-        <p className="text-[32px] font-medium leading-none text-accent">
+        <p className="text-[32px] font-medium leading-none text-gold">
           <Hour date={m.start} />
         </p>
         <h3 className="mt-2 font-serif text-[28px] font-semibold leading-tight text-primary">{m.title}</h3>
@@ -75,7 +75,7 @@ function MomentCard({ moment: m, last }: { moment: Moment; last: boolean }) {
           <div className="relative aspect-[5/6] overflow-hidden rounded-b-[20px] rounded-t-full bg-[#eef1f7]">
             {/* Visible tant que la carte charge */}
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-6 text-center text-primary" aria-hidden="true">
-              <Icon name="pin" className="h-9 w-9 text-accent" />
+              <Icon name="pin" className="h-9 w-9 text-gold" />
               <span className="font-serif text-[19px] italic">{m.place.name}</span>
             </div>
             <iframe

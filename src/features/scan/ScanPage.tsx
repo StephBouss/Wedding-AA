@@ -149,7 +149,7 @@ function Scanner({ session, logout: signOut, who }: { session: string; logout: (
         <div className="flex items-center justify-between gap-2">
           <span
             className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-bold ${
-              engine.online ? 'bg-emerald-600' : 'bg-red-600'
+              engine.online ? 'bg-emerald-700' : 'bg-red-600'
             }`}
             role="status"
           >
@@ -180,7 +180,7 @@ function Scanner({ session, logout: signOut, who }: { session: string; logout: (
           </div>
         </div>
         <div className="mx-auto mt-2 max-w-xs">
-          <FillBar size="sm" value={stats.checked_in} max={stats.reserved} onDark />
+          <FillBar size="sm" value={stats.checked_in} max={stats.reserved} onDark ariaLabel="Invités entrés" />
         </div>
         {!engine.online && (
           <p className="mt-2 text-center text-xs text-white/80">

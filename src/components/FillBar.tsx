@@ -11,6 +11,8 @@ export function FillBar({
   detail,
   size = 'md',
   onDark = false,
+  ariaLabel,
+  decorative = false,
 }: {
   value: number;
   max: number;
@@ -20,6 +22,10 @@ export function FillBar({
   size?: 'sm' | 'md' | 'lg';
   /** sur fond sombre (écran des hôtesses) */
   onDark?: boolean;
+  /** nom lu par les lecteurs d’écran (par défaut : le libellé) */
+  ariaLabel?: string;
+  /** déjà décrite par l’élément parent (ex. bouton avec aria-label) : masquée aux lecteurs d’écran */
+  decorative?: boolean;
 }) {
   const ratio = max > 0 ? value / max : 0;
   const over = value > max;
@@ -43,11 +49,16 @@ export function FillBar({
       )}
       <div
         className={`${h} overflow-hidden rounded-full ${track}`}
-        role="progressbar"
-        aria-valuemin={0}
-        aria-valuemax={max}
-        aria-valuenow={value}
-        aria-label={typeof label === 'string' ? label : undefined}
+        {...(decorative
+          ? { 'aria-hidden': true }
+          : {
+              role: 'progressbar',
+              'aria-valuemin': 0,
+              'aria-valuemax': max,
+              'aria-valuenow': value,
+              'aria-valuetext': `${value} sur ${max}`,
+              'aria-label': ariaLabel ?? (typeof label === 'string' ? label : 'Remplissage'),
+            })}
       >
         <div className={`h-full rounded-full transition-[width] duration-500 ${tone}`} style={{ width: `${Math.min(100, ratio * 100)}%` }} />
       </div>

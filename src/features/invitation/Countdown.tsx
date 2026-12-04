@@ -39,7 +39,7 @@ export function Countdown({ tone = 'paper', compact = false }: { tone?: 'paper' 
   const days = units[0].v;
   return (
     <div>
-      <p className={`mb-4 text-center font-serif italic leading-none ${onVelvet ? 'foil' : 'text-accent'} ${compact ? 'text-[24px]' : 'text-[28px] md:text-[32px]'}`}>
+      <p className={`mb-4 text-center font-serif italic leading-none ${onVelvet ? 'foil' : 'text-gold'} ${compact ? 'text-[24px]' : 'text-[28px] md:text-[32px]'}`}>
         {days > 0 ? (
           <>
             Jour J <span className="font-engraved not-italic">−</span> <span className="font-engraved font-semibold not-italic tabular-nums">{days}</span>
@@ -68,7 +68,7 @@ export function Countdown({ tone = 'paper', compact = false }: { tone?: 'paper' 
             >
               {String(u.v).padStart(2, '0')}
             </span>
-            <span className={`mt-1.5 font-sans text-[12px] font-medium ${onVelvet ? 'text-cream/70' : 'text-ink/60'}`}>
+            <span className={`mt-1.5 font-sans text-[12px] font-medium ${onVelvet ? 'text-cream/70' : 'text-ink/70'}`}>
               {u.v === 1 ? u.l1 : u.l}
             </span>
           </div>

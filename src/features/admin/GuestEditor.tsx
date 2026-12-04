@@ -207,7 +207,7 @@ export function GuestEditor({
               </div>
             </fieldset>
             <TablePicker plan={plan} value={tableNumber} onChange={setTableNumber} partySize={partySize} describedBy="ge-table-hint" />
-            <p id="ge-table-hint" className="-mt-2 text-sm text-ink/60">
+            <p id="ge-table-hint" className="-mt-2 text-sm text-ink/70">
               Le chiffre sous chaque table indique les places encore libres. La table et le nombre de places s’affichent sur le billet de l’invité et sur l’écran des hôtesses.
             </p>
 

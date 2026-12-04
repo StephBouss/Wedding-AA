@@ -125,7 +125,7 @@ function Dashboard({ session, logout }: { session: string; logout: () => void })
           <img src={wedding.images.logo} alt="" width={40} height={40} className="h-10 w-10 rounded-full" />
           <div className="min-w-0 flex-1">
             <p className="truncate font-display text-base font-bold text-primary">{wedding.couple.shortNames}</p>
-            <p className="text-xs text-ink/60">Tableau de bord</p>
+            <p className="text-xs text-ink/70">Tableau de bord</p>
           </div>
           <button onClick={load} className="rounded-full px-3 py-2 text-sm font-semibold text-primary hover:bg-primary/5">
             Actualiser
@@ -274,7 +274,7 @@ function Dashboard({ session, logout }: { session: string; logout: () => void })
                     <span className="min-w-0">
                       <span className="block truncate font-bold">
                         {g.full_name}
-                        {g.ref && <span className="ml-2 font-mono text-[13px] font-semibold text-ink/50">{g.ref}</span>}
+                        {g.ref && <span className="ml-2 font-mono text-[13px] font-semibold text-ink/70">{g.ref}</span>}
                       </span>
                       {g.companions && <span className="block truncate text-sm text-ink/65">avec {g.companions}</span>}
                     </span>
@@ -297,7 +297,7 @@ function Dashboard({ session, logout }: { session: string; logout: () => void })
                     </span>
                     <span
                       className={`hidden rounded-full px-3 py-1 text-sm font-bold md:inline ${
-                        g.checked_in_count ? 'bg-emerald-50 text-emerald-800' : 'bg-ink/5 text-ink/50'
+                        g.checked_in_count ? 'bg-emerald-50 text-emerald-800' : 'bg-ink/5 text-ink/70'
                       }`}
                     >
                       {g.checked_in_count ? `${g.checked_in_count}/${g.party_size} arrivé${g.checked_in_count > 1 ? 's' : ''}` : 'pas arrivé'}
@@ -306,7 +306,7 @@ function Dashboard({ session, logout }: { session: string; logout: () => void })
                 </li>
               ))}
             </ul>
-            {!filtered.length && <p className="py-8 text-center text-ink/60">Aucun invité{query ? ' pour cette recherche' : ' pour le moment'}.</p>}
+            {!filtered.length && <p className="py-8 text-center text-ink/70">Aucun invité{query ? ' pour cette recherche' : ' pour le moment'}.</p>}
           </section>
         )}
 
@@ -330,12 +330,12 @@ function Dashboard({ session, logout }: { session: string; logout: () => void })
 
         {tab === 'messages' && (
           <section className="flex flex-col gap-3">
-            {!messages.length && <p className="py-8 text-center text-ink/60">Aucun message pour le moment.</p>}
+            {!messages.length && <p className="py-8 text-center text-ink/70">Aucun message pour le moment.</p>}
             {messages.map((g) => (
               <figure key={g.id} className="card">
                 <blockquote className="whitespace-pre-line text-[17px] italic leading-relaxed text-ink">« {g.message} »</blockquote>
-                <figcaption className="mt-3 text-sm font-semibold text-accent">
-                  — {g.full_name} <span className="font-normal text-ink/50">· {fmtDateTime(g.created_at)}</span>
+                <figcaption className="mt-3 text-sm font-semibold text-gold">
+                  — {g.full_name} <span className="font-normal text-ink/70">· {fmtDateTime(g.created_at)}</span>
                 </figcaption>
               </figure>
             ))}
@@ -344,7 +344,7 @@ function Dashboard({ session, logout }: { session: string; logout: () => void })
 
         {tab === 'settings' && data && <SettingsPanel session={session} settings={data.settings} reserved={stats.reserved} onSaved={load} onUnauthorized={logout} />}
 
-        <p className="pt-4 text-center text-sm text-ink/60">
+        <p className="pt-4 text-center text-sm text-ink/70">
           <Link to="/" className="underline">
             Voir l'invitation
           </Link>{' '}
@@ -406,9 +406,9 @@ function FocusBanner({
 function Stat({ label, value, sub }: { label: string; value: number; sub?: string }) {
   return (
     <div className="rounded-3xl border border-accent/30 bg-white p-4 shadow-sm">
-      <p className="text-xs font-semibold uppercase tracking-wider text-accent">{label}</p>
+      <p className="text-xs font-semibold uppercase tracking-wider text-gold">{label}</p>
       <p className="mt-1 text-3xl font-extrabold tabular-nums text-primary md:text-4xl">{value}</p>
-      {sub && <p className="mt-0.5 text-xs text-ink/60">{sub}</p>}
+      {sub && <p className="mt-0.5 text-xs text-ink/70">{sub}</p>}
     </div>
   );
 }

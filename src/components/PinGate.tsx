@@ -171,7 +171,7 @@ export function PinGate({
             value={confirmPin}
             onChange={(e) => setConfirmPin(digits(e.target.value))}
           />
-          <p className="mt-2 text-center text-[13px] text-ink/60">Évitez 123456, 000000 ou le code reçu des mariés.</p>
+          <p className="mt-2 text-center text-[13px] text-ink/70">Évitez 123456, 000000 ou le code reçu des mariés.</p>
           {error && (
             <p className="alert-error mt-3" role="alert">
               {error}
@@ -182,7 +182,7 @@ export function PinGate({
           </button>
           <button
             type="button"
-            className="mt-2 w-full py-2 text-sm font-semibold text-ink/60 underline"
+            className="mt-2 w-full py-2 text-sm font-semibold text-ink/70 underline"
             onClick={() => {
               setChange(null);
               setPin('');

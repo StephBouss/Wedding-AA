@@ -31,7 +31,7 @@ export function TablePicker({
     <fieldset aria-describedby={describedBy}>
       <legend className="label flex w-full items-baseline justify-between gap-2">
         <span>N° de table</span>
-        <span className="text-sm font-normal text-ink/60">{free} places libres en tout</span>
+        <span className="text-sm font-normal text-ink/70">{free} places libres en tout</span>
       </legend>
 
       <div className="grid grid-cols-5 gap-1.5 sm:grid-cols-6">
@@ -105,7 +105,7 @@ function TableButton({ t, partySize, selected, onPick, wide = false }: { t: Tabl
       }`}
     >
       <span className="font-engraved text-lg font-bold">{wide ? t.value : t.key}</span>
-      <span className={`mt-1 text-[11px] font-semibold ${selected ? 'text-white/85' : left <= 0 ? 'text-red-700/70' : left < 3 ? 'text-amber-700' : 'text-ink/55'}`}>
+      <span className={`mt-1 text-[11px] font-semibold ${selected ? 'text-white/85' : left <= 0 ? 'text-red-700' : left < 3 ? 'text-amber-700' : 'text-ink/70'}`}>
         {left > 0 ? `${left} libre${left > 1 ? 's' : ''}` : left === 0 ? 'complète' : `${-left} de trop`}
       </span>
       {/* jauge de la table */}

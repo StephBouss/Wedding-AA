@@ -86,14 +86,14 @@ export function SettingsPanel({
             Capacité totale (personnes)
           </label>
           <input id="cap" className="input" type="number" inputMode="numeric" min={0} value={capacity} onChange={(e) => setCapacity(e.target.value)} />
-          <p className="mt-1 text-sm text-ink/60">{reserved} places déjà réservées</p>
+          <p className="mt-1 text-sm text-ink/70">{reserved} places déjà réservées</p>
         </div>
         <div>
           <label htmlFor="maxp" className="label">
             Places max par inscription
           </label>
           <input id="maxp" className="input" type="number" inputMode="numeric" min={1} max={10} value={maxParty} onChange={(e) => setMaxParty(e.target.value)} />
-          <p className="mt-1 text-sm text-ink/60">2 = place unique ou deux places</p>
+          <p className="mt-1 text-sm text-ink/70">2 = place unique ou deux places</p>
         </div>
       </div>
 
@@ -102,7 +102,7 @@ export function SettingsPanel({
           Date limite d’inscription
         </label>
         <input id="deadline" className="input" type="datetime-local" value={deadline} onChange={(e) => setDeadline(e.target.value)} />
-        <p className="mt-1 text-sm text-ink/60">Laisser vide pour ne pas fixer de limite.</p>
+        <p className="mt-1 text-sm text-ink/70">Laisser vide pour ne pas fixer de limite.</p>
       </div>
 
       {msg && (

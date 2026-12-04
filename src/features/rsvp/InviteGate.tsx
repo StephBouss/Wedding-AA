@@ -50,7 +50,7 @@ export function InviteGate({ code, savedToken }: { code: string; savedToken: str
   // Lien déjà utilisé, ou inconnu
   return (
     <div className="flex flex-col gap-4 py-2 text-center">
-      <Icon name="link" className="mx-auto h-9 w-9 text-accent" />
+      <Icon name="link" className="mx-auto h-9 w-9 text-gold" />
       <p className="font-serif text-[24px] italic leading-snug text-primary">
         {state === 'used' ? 'Ce lien d’invitation a déjà été utilisé.' : 'Ce lien d’invitation n’est pas valide.'}
       </p>
@@ -80,7 +80,7 @@ export function InviteGate({ code, savedToken }: { code: string; savedToken: str
 export function ByInvitationOnly() {
   return (
     <div className="flex flex-col gap-3 py-2 text-center">
-      <Icon name="link" className="mx-auto h-9 w-9 text-accent" />
+      <Icon name="link" className="mx-auto h-9 w-9 text-gold" />
       <p className="font-serif text-[24px] italic leading-snug text-primary">L’inscription se fait sur invitation personnelle.</p>
       <p className="text-[15px] leading-relaxed text-ink/80">
         Les mariés envoient à chaque invité son propre lien, par WhatsApp ou SMS. Ouvrez ce lien pour confirmer votre présence : il ne

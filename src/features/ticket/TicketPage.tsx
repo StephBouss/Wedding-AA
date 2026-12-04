@@ -126,7 +126,7 @@ export default function TicketPage() {
   if (state !== 'ok' || !ticket) {
     return (
       <main className="container-page flex min-h-dvh flex-col items-center justify-center gap-5 text-center">
-        <p className="font-display text-xl font-bold text-accent">{state === 'notfound' ? 'Billet introuvable' : 'Oups…'}</p>
+        <p className="font-display text-xl font-bold text-gold">{state === 'notfound' ? 'Billet introuvable' : 'Oups…'}</p>
         <p className="text-ink/80">
           {state === 'notfound' ? 'Ce lien ne correspond à aucun billet. Vérifiez le lien, ou demandez aux mariés de vous le renvoyer.' : error}
         </p>

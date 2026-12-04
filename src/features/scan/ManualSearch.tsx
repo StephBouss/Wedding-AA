@@ -45,7 +45,7 @@ export function ManualSearch({
     <div className="fixed inset-0 z-30 flex flex-col bg-cream" role="dialog" aria-modal="true" aria-label="Recherche manuelle">
       <div className="flex items-center gap-2 border-b border-ink/10 bg-white px-3 py-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
         <div className="relative flex-1">
-          <Icon name="search" className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-ink/50" />
+          <Icon name="search" className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-ink/70" />
           <input
             className="input pl-11 text-lg"
             placeholder="Nom, téléphone ou n° de billet"
@@ -61,9 +61,9 @@ export function ManualSearch({
       </div>
 
       <div className="flex-1 overflow-y-auto px-3 py-3">
-        {loading && <p className="py-6 text-center text-ink/60">Recherche…</p>}
+        {loading && <p className="py-6 text-center text-ink/70">Recherche…</p>}
         {!loading && results?.length === 0 && <p className="py-6 text-center text-lg text-ink/70">Aucun invité trouvé.</p>}
-        {!loading && !results && <p className="py-6 text-center text-ink/60">Tapez au moins 2 lettres du nom, 4 chiffres du téléphone, ou le n° du billet (AA-012).</p>}
+        {!loading && !results && <p className="py-6 text-center text-ink/70">Tapez au moins 2 lettres du nom, 4 chiffres du téléphone, ou le n° du billet (AA-012).</p>}
         <ul className="flex flex-col gap-2">
           {results?.map((g) => {
             const done = g.remaining === 0;
