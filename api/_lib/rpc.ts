@@ -18,6 +18,7 @@ const FUNCTIONS: Record<string, Record<string, string>> = {
   get_ticket: { p_token: 'text' },
   find_ticket_by_phone: { p_phone: 'text' },
   staff_login: { p_role: 'text', p_pin: 'text' },
+  hostess_set_pin: { p_pin: 'text', p_new_pin: 'text' },
   staff_logout: { p_session: 'text' },
   staff_check: { p_session: 'text' },
   scan_ticket: { p_token: 'text', p_session: 'text' },

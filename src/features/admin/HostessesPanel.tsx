@@ -61,8 +61,9 @@ export function HostessesPanel({
           .
         </p>
         <p className="text-sm text-ink/65">
-          Chaque hôtesse se connecte au scanner avec son propre code : chaque entrée enregistre qui l’a validée. Le code s’affiche une seule
-          fois ; s’il est perdu, générez-en un nouveau.
+          Chaque hôtesse se connecte au scanner avec son propre code : chaque entrée enregistre qui l’a validée. Le code que vous générez est
+          provisoire : à sa première connexion, l’hôtesse choisit son propre code à 6 chiffres, que vous ne connaissez pas. S’il est oublié,
+          générez un nouveau code provisoire.
         </p>
       </div>
 
@@ -87,7 +88,11 @@ export function HostessesPanel({
               <div className="min-w-0 flex-1">
                 <NameField h={h} onSave={(name) => run(() => api.adminRenameHostess(session, h.id, name)).then((r) => r && onChanged())} />
                 <p className="mt-1 text-sm text-ink/65">
-                  {h.pin_set ? `Code actif depuis le ${fmtDateTime(h.pin_set_at)}` : 'Pas de code : ne peut pas scanner'}
+                  {!h.pin_set
+                    ? 'Pas de code : ne peut pas scanner'
+                    : h.pin_temporary
+                      ? `Code provisoire du ${fmtDateTime(h.pin_set_at)} : elle choisira le sien à la 1re connexion`
+                      : `Code personnel choisi le ${fmtDateTime(h.pin_set_at)}`}
                 </p>
                 {h.scans > 0 && (
                   <p className="text-sm text-ink/80">
@@ -100,9 +105,11 @@ export function HostessesPanel({
 
             {shown?.id === h.id && (
               <div className="rounded-2xl border-2 border-accent bg-cream px-4 py-3 text-center" role="status">
-                <p className="text-sm text-ink/75">Code de {h.name}</p>
+                <p className="text-sm text-ink/75">Code provisoire de {h.name}</p>
                 <p className="font-mono text-[34px] font-bold tracking-[0.3em] text-primary">{shown.pin}</p>
-                <p className="text-[13px] text-ink/65">Notez-le et transmettez-le : il ne sera plus affiché.</p>
+                <p className="text-[13px] text-ink/65">
+                  Notez-le et transmettez-le : il ne sera plus affiché. À sa 1re connexion, elle choisira son propre code.
+                </p>
               </div>
             )}
 

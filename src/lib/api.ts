@@ -132,6 +132,8 @@ export type StaffWho = { id: number; name: string } | null;
 
 export type LoginResult =
   | { status: 'ok'; session: string; role: 'hostess' | 'admin'; expires_at: string; hostess?: StaffWho }
+  /** 1re connexion d'une hôtesse : son code provisoire doit être remplacé */
+  | { status: 'change_required'; hostess: StaffWho }
   | { status: 'invalid_pin' | 'rate_limited' | 'not_configured' | 'invalid' };
 
 export type LiveStats = { guests: number; reserved: number; checked_in: number; capacity: number };
@@ -151,6 +153,8 @@ export type Hostess = {
   name: string;
   pin_set: boolean;
   pin_set_at: string | null;
+  /** code provisoire des mariés, pas encore remplacé par l'hôtesse */
+  pin_temporary?: boolean;
   /** entrées validées / personnes entrées */
   scans: number;
   people: number;
@@ -190,6 +194,9 @@ export const api = {
 
   // ---------- Personnel -------------------------------------------------------
   login: (role: 'hostess' | 'admin', pin: string) => rpc<LoginResult>('staff_login', { p_role: role, p_pin: pin }),
+  /** 1re connexion : l'hôtesse remplace son code provisoire par le sien (6 chiffres) */
+  setHostessPin: (pin: string, newPin: string) =>
+    rpc<LoginResult | { status: 'invalid_format' | 'weak' }>('hostess_set_pin', { p_pin: pin, p_new_pin: newPin }),
   logout: (session: string) => rpc<void>('staff_logout', { p_session: session }),
   checkSession: (session: string) => rpc<{ valid: boolean; role?: string; hostess?: StaffWho }>('staff_check', { p_session: session }),
 

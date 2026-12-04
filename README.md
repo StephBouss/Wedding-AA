@@ -36,7 +36,7 @@ npm run dev:demo   # base de DÉMO en mémoire (aucune donnée réelle touchée)
 npm run dev        # utilise la vraie base Neon définie dans .env.local
 ```
 
-Ouvrez ensuite http://localhost:5173. En mode démo, le PIN admin est **999999** ; les hôtesses de démo ont les codes **111111** (Sandrine) et **222222** (Hôtesse 2). Quelques invités fictifs sont déjà créés.
+Ouvrez ensuite http://localhost:5173. En mode démo, le PIN admin est **999999** ; les hôtesses de démo ont les codes **111111** (Sandrine, code personnel) et **222222** (Hôtesse 2, code provisoire : elle choisit le sien à la connexion). Quelques invités fictifs sont déjà créés.
 
 > Le nom du dossier contient un « & ». Sous Windows, cela casse les raccourcis `npx`. Les scripts `npm run …` sont prévus pour fonctionner malgré tout.
 
@@ -45,7 +45,7 @@ Autres commandes :
 | Commande | Rôle |
 |---|---|
 | `npm run build` | Vérification TypeScript + build de production |
-| `npm run test:db` | 154 tests automatiques de la base (sécurité, capacité, scans…) |
+| `npm run test:db` | 169 tests automatiques de la base (sécurité, capacité, scans…) |
 | `npm run db:migrate` | Applique les migrations SQL sur Neon |
 | `npm run db:pins -- 654321` | Définit le PIN admin (les codes des hôtesses se créent dans l'espace des mariés) |
 
@@ -127,7 +127,7 @@ Pour changer la photo, remplacez `couple.webp` en gardant le même nom. Prenez u
 1. Mettez la chaîne de connexion Neon dans `.env.local` (`DATABASE_URL=…`, voir `.env.example`).
 2. Appliquez les migrations : `npm run db:migrate`.
 3. **Définissez le PIN admin** (6 à 12 chiffres) : `npm run db:pins -- <PIN_ADMIN>`. Le changer déconnecte les appareils des mariés.
-4. **Créez les codes des hôtesses** : espace des mariés, onglet « Hôtesses », bouton « Générer un code » pour chacune (10 profils). Chaque code est unique, n'est affiché qu'une fois, et seul son hachage est conservé.
+4. **Créez les codes des hôtesses** : espace des mariés, onglet « Hôtesses », bouton « Générer un code » pour chacune (10 profils). Ce code est **provisoire** : à sa première connexion, l'hôtesse doit choisir son propre code à 6 chiffres. Chaque code est unique, n'est affiché qu'une fois, et seul son hachage est conservé.
 
 > 🔐 **Important** : le mot de passe de la base a circulé en clair (dans une conversation). Réinitialisez-le dans Neon, puis mettez à jour `.env.local` et la variable `DATABASE_URL` sur Vercel. Le chemin dans Neon : Branches > main > Roles > `neondb_owner` > Reset password.
 
@@ -163,7 +163,7 @@ Les fichiers [vercel.json](vercel.json) gèrent :
 **Avant la soirée (la veille ou une heure avant)**
 
 1. Ouvrez `https://<site>/scan` dans **Chrome (Android)** ou **Safari (iPhone)**. N'utilisez pas le navigateur intégré à WhatsApp.
-2. Saisissez **votre code personnel** (donné par les mariés). Votre nom s'affiche en haut de l'écran : chaque entrée que vous validez est enregistrée à votre nom. La session reste ouverte toute la soirée, pendant 18 h.
+2. Saisissez votre code. La première fois, c'est le code provisoire donné par les mariés : le scanner vous demande alors de choisir votre propre code à 6 chiffres (deux fois), que vous utiliserez ensuite. Les codes trop simples (123456, 000000…) sont refusés. Votre nom s'affiche en haut de l'écran : chaque entrée que vous validez est enregistrée à votre nom. La session reste ouverte toute la soirée, pendant 18 h.
 3. Touchez **« Démarrer le scanner »** et autorisez la caméra.
 4. Restez quelques secondes connecté à internet : la liste des billets se télécharge dans le téléphone, ce qui permet de scanner même sans réseau.
 5. Chargez le téléphone à 100 % et prévoyez une batterie externe. L'écran reste allumé pendant le scan.
@@ -192,7 +192,7 @@ Les compteurs « entrés / réservés » sont affichés en haut de l'écran du s
 - **Statistiques** : inscriptions (uniques / doubles), places réservées, capacité restante, personnes arrivées. Rafraîchissement toutes les 30 s.
 - **Liens** : créer un lien d'invitation par invité (« Pour qui ? »), l'envoyer par WhatsApp, le partager ou le copier ; voir qui a utilisé quel lien ; supprimer un lien encore libre.
 - **Remplissage** : en haut du tableau de bord, une barre « Réservations » (places réservées sur la capacité de la salle) et une barre « Salle le jour J » (personnes arrivées sur places réservées). L'écran des hôtesses a la même barre sous ses compteurs.
-- **Hôtesses** : 10 profils, chacun avec son propre code PIN (généré par les mariés, affiché une seule fois, uniquement haché en base). Les profils sont renommables. Chaque entrée validée enregistre en base l'hôtesse qui a scanné (table `checkins`, colonnes `hostess_id` et `staff_role`) ; la fiche d'un invité montre l'historique « 1 entrée le … · scanné par … », l'onglet Hôtesses le nombre de personnes entrées par chacune, et l'export CSV une colonne « Scanné par ». Générer un nouveau code ou le retirer déconnecte le téléphone de l'hôtesse.
+- **Hôtesses** : 10 profils, chacun avec son propre code PIN. Les mariés génèrent un code provisoire (affiché une seule fois) ; à sa première connexion l'hôtesse le remplace par un code à elle, que les mariés ne connaissent pas. Aucun accès au scanner tant que ce n'est pas fait. Tous les codes sont uniquement hachés en base. Les profils sont renommables. Chaque entrée validée enregistre en base l'hôtesse qui a scanné (table `checkins`, colonnes `hostess_id` et `staff_role`) ; la fiche d'un invité montre l'historique « 1 entrée le … · scanné par … », l'onglet Hôtesses le nombre de personnes entrées par chacune, et l'export CSV une colonne « Scanné par ». Générer un nouveau code ou le retirer déconnecte le téléphone de l'hôtesse.
 - **Numéro de billet** : chaque billet a une référence lisible (`AA-001`, `AA-002`…, dans l'ordre d'inscription). Elle est affichée sous le QR code, inscrite dans le QR code (`…/billet/<jeton>?ref=AA-001`) et vérifiée au scan : un QR code dont la référence ne correspond pas au billet est refusé. Les hôtesses et les mariés peuvent chercher un invité par sa référence. Les anciens QR codes (sans référence) restent valables.
 - **Tables** : plan de salle de 30 tables de 10 places (réglable dans `src/config/wedding.ts`, `rsvp.tables` et `rsvp.seatsPerTable`). Chaque table a sa jauge, ses places libres et ses invités ; toucher une table affiche ses invités dans la liste. Le serveur refuse aussi tout placement au-delà de la capacité de la table, même si les deux mariés valident en même temps (réglage `seats_per_table` de la table `settings`, 10 par défaut ; garder la même valeur que `rsvp.seatsPerTable`).
 - **Invités** : bandeau « N réservations à valider ». Ouvrir une réservation, choisir le nombre de places puis la table : chaque table affiche ses places encore libres, et une table sans assez de place pour le billet ne peut pas être choisie. Puis **Valider le billet** (une table est obligatoire). L'écran suivant ouvre WhatsApp avec le message de confirmation, ou le copie pour un SMS. Aussi : recherche (nom, table, téléphone), tri par table, ajout manuel (billet validé d'office), modification, « Renvoyer le billet sur WhatsApp », suppression.

@@ -166,14 +166,29 @@ ok('bon PIN admin', r.status === 'ok' && r.hostess === null);
 ok('10 profils d’hôtesses', (await rpc('admin_overview', [as])).hostesses.length === 10);
 r = await rpc('admin_hostess_pin', [as, 1, 'generate']);
 ok('code hôtesse généré : 6 chiffres', r.status === 'ok' && /^\d{6}$/.test(r.pin), JSON.stringify(r));
-const pin1 = r.pin;
-ok('code hôtesse stocké haché', !(await admin('select pin_hash h from public.hostesses where id = 1')).rows[0].h.includes(pin1));
-r = await rpc('staff_login', ['hostess', pin1 === '000000' ? '000001' : '000000']);
+const tmp1 = r.pin;
+const pin1 = '482913'; // code choisi par l'hôtesse
+ok('code hôtesse stocké haché', !(await admin('select pin_hash h from public.hostesses where id = 1')).rows[0].h.includes(tmp1));
+ok('code généré : provisoire', (await rpc('admin_overview', [as])).hostesses[0].pin_temporary === true);
+r = await rpc('staff_login', ['hostess', tmp1 === '000000' ? '000001' : '000000']);
 ok('mauvais PIN refusé', r.status === 'invalid_pin');
 r = await rpc('staff_login', ['hostess', '999999']);
-ok('PIN admin refusé pour le rôle hôtesse', r.status === 'invalid_pin' || (pin1 === '999999' && r.status === 'ok'));
+ok('PIN admin refusé pour le rôle hôtesse', r.status === 'invalid_pin' || tmp1 === '999999');
+r = await rpc('staff_login', ['hostess', tmp1]);
+ok('1re connexion : choix du code demandé, sans session', r.status === 'change_required' && !r.session && r.hostess?.name === 'Hôtesse 1', JSON.stringify(r));
+ok('nouveau code : 6 chiffres exigés', (await rpc('hostess_set_pin', [tmp1, '12a45'])).status === 'invalid_format');
+ok('nouveau code : suite refusée', (await rpc('hostess_set_pin', [tmp1, '123456'])).status === 'weak');
+ok('nouveau code : chiffres identiques refusés', (await rpc('hostess_set_pin', [tmp1, '777777'])).status === 'weak');
+ok('nouveau code : identique au provisoire refusé', (await rpc('hostess_set_pin', [tmp1, tmp1])).status === 'weak');
+ok('nouveau code : mauvais code provisoire refusé', (await rpc('hostess_set_pin', [tmp1 === '000001' ? '000002' : '000001', pin1])).status === 'invalid_pin');
+r = await rpc('hostess_set_pin', [tmp1, pin1]);
+ok('code personnel choisi : session ouverte', r.status === 'ok' && r.session && r.hostess?.id === 1, JSON.stringify(r));
+ok('code personnel stocké haché', !(await admin('select pin_hash h from public.hostesses where id = 1')).rows[0].h.includes(pin1));
+ok('code provisoire n’est plus valable', (await rpc('staff_login', ['hostess', tmp1])).status === 'invalid_pin');
+ok('changement impossible une 2e fois', (await rpc('hostess_set_pin', [pin1, '593817'])).status === 'invalid_pin');
 r = await rpc('staff_login', ['hostess', pin1]);
 ok('bon PIN hôtesse : session au nom de l’hôtesse', r.status === 'ok' && r.session && r.hostess?.id === 1 && r.hostess.name === 'Hôtesse 1', JSON.stringify(r));
+ok('admin : code personnel (plus provisoire)', (await rpc('admin_overview', [as])).hostesses[0].pin_temporary === false);
 const hs = r.session;
 ok('staff_check : nom de l’hôtesse', (await rpc('staff_check', [hs])).hostess?.name === 'Hôtesse 1');
 
@@ -355,7 +370,9 @@ ok('renommer : profil 11 inexistant', (await rpc('admin_rename_hostess', [as, 11
 ok('une hôtesse ne gère pas les profils', (await throws(() => rpc('admin_hostess_pin', [hs, 2, 'generate'])))?.includes('unauthorized'));
 const pin2 = (await rpc('admin_hostess_pin', [as, 2, 'generate'])).pin;
 ok('codes différents entre hôtesses', pin2 && pin2 !== pin1);
-r = await rpc('staff_login', ['hostess', pin2]);
+ok('2e hôtesse : code d’une autre hôtesse refusé', (await rpc('hostess_set_pin', [pin2, pin1])).status === 'weak');
+const pin2b = '739164';
+r = await rpc('hostess_set_pin', [pin2, pin2b]);
 ok('2e hôtesse connectée sous son nom', r.status === 'ok' && r.hostess?.name === 'Prisca Ndong', JSON.stringify(r));
 let hs2 = r.session;
 const hs1 = (await rpc('staff_login', ['hostess', pin1])).session;
@@ -394,12 +411,14 @@ ok('références qui se suivent', (await rpc('get_ticket', [r.token])).ref > ref
 
 r = await rpc('admin_hostess_pin', [as, 2, 'generate']);
 ok('nouveau code : ancienne session fermée', r.status === 'ok' && (await rpc('staff_check', [hs2])).valid === false);
-ok('nouveau code : ancien code refusé', r.pin === pin2 || (await rpc('staff_login', ['hostess', pin2])).status === 'invalid_pin');
-hs2 = (await rpc('staff_login', ['hostess', r.pin])).session;
+ok('nouveau code : ancien code personnel refusé', (await rpc('staff_login', ['hostess', pin2b])).status === 'invalid_pin');
+ok('nouveau code : à nouveau provisoire', (await rpc('staff_login', ['hostess', r.pin])).status === 'change_required');
+hs2 = (await rpc('hostess_set_pin', [r.pin, '518273'])).session;
 r = await rpc('admin_hostess_pin', [as, 2, 'clear']);
 ok('code retiré : déconnectée', r.status === 'ok' && (await rpc('staff_check', [hs2])).valid === false);
 ok('historique conservé après retrait du code', (await admin('select count(*)::int n from public.checkins where hostess_id = 2')).rows[0].n === 1);
 ok('fonctions hôtesses privées', (await throws(() => asAnon('select private.hostesses_json()')))?.includes('permission denied'));
+ok('ouverture de session privée', (await throws(() => asAnon("select private.open_session('admin', null)")))?.includes('permission denied'));
 
 // --- Limitation --------------------------------------------------------------
 console.log('\nAnti-abus');

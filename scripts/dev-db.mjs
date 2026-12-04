@@ -14,7 +14,8 @@ export async function createDemoExec({ seed = true } = {}) {
   // deux hôtesses de démo avec leur propre code
   await db.exec(`
     update public.hostesses set name = 'Sandrine', pin_hash = extensions.crypt('111111', extensions.gen_salt('bf', 8)), pin_set_at = now() where id = 1;
-    update public.hostesses set pin_hash = extensions.crypt('222222', extensions.gen_salt('bf', 8)), pin_set_at = now() where id = 2;
+    -- Hôtesse 2 : code provisoire, elle choisit le sien à la 1re connexion
+    update public.hostesses set pin_hash = extensions.crypt('222222', extensions.gen_salt('bf', 8)), pin_set_at = now(), pin_temporary = true where id = 2;
   `);
 
   if (seed) {
