@@ -2,6 +2,9 @@ import { wedding } from '@/config/wedding';
 import { eventDateLong, momentTime, program, siteUrl, ticketMoment, ticketUrl } from '@/lib/event';
 import { tableLabel } from '@/lib/table';
 
+/** Lien d'invitation commun : le même pour tous les invités */
+export const commonInviteUrl = () => `${siteUrl}/`;
+
 /** Lien d'invitation personnel (une seule inscription possible) */
 export const inviteUrl = (code: string) => `${siteUrl}/i/${code}`;
 
@@ -31,6 +34,20 @@ export function invitationMessage(code: string, label?: string | null) {
     inviteUrl(code),
     '',
     'Ce lien est réservé à vous seul(e) et ne fonctionne qu’une seule fois : merci de ne pas le transférer.',
+  ].join('\n');
+}
+
+/** Message qui accompagne le lien commun (groupes WhatsApp, diffusion…) */
+export function commonInvitationMessage() {
+  return [
+    'Bonjour,',
+    '',
+    `${wedding.couple.shortNames} ont la joie de vous inviter à leur ${wedding.event.title.toLowerCase()}, le ${eventDateLong.toLowerCase()} à ${wedding.event.city}.`,
+    '',
+    'Merci de confirmer votre présence en remplissant ce formulaire :',
+    commonInviteUrl(),
+    '',
+    'Les mariés valident chaque réponse, puis vous envoient votre billet personnel sur WhatsApp.',
   ].join('\n');
 }
 

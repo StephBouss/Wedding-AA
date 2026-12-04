@@ -1,14 +1,15 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { api, errorMessage, UnauthorizedError, type Invitation } from '@/lib/api';
 import { fmtDateTime } from '@/lib/event';
-import { invitationMessage, inviteUrl, whatsappLink } from '@/lib/messages';
+import { commonInvitationMessage, commonInviteUrl, invitationMessage, inviteUrl, whatsappLink } from '@/lib/messages';
 import { Icon } from '@/components/Icon';
 
 type Filter = 'all' | 'free' | 'used';
 
 /**
- * Liens d'invitation personnels : un lien par invité, utilisable une seule
- * fois. Les mariés le créent ici puis l'envoient (WhatsApp, SMS…).
+ * Lien commun : le même pour tous, à diffuser (groupes WhatsApp…). Chaque
+ * réponse arrive « en attente » et les mariés la valident.
+ * Liens personnels (facultatifs) : un par invité, utilisable une seule fois.
  */
 export function InvitationsPanel({
   session,
@@ -80,11 +81,23 @@ export function InvitationsPanel({
 
   return (
     <section className="flex flex-col gap-4">
+      <div className="rounded-3xl border-2 border-accent bg-white p-4 shadow-sm">
+        <h2 className="font-display text-base font-bold text-primary">Lien d’invitation commun</h2>
+        <p className="mt-1 text-sm leading-relaxed text-ink/70">
+          Le même lien pour tous vos invités : envoyez-le dans vos groupes WhatsApp ou à chacun. Chaque réponse arrive dans « Invités », en
+          attente : vous choisissez la table et le nombre de places, validez, puis envoyez le billet personnel par WhatsApp.
+        </p>
+        <p className="mt-2 break-all rounded-xl bg-cream px-3 py-2 font-mono text-[13px] text-ink/80">{commonInviteUrl()}</p>
+        <ShareActions text={commonInvitationMessage()} primary />
+      </div>
+
       <form onSubmit={onCreate} className="card flex flex-col gap-3">
         <div>
-          <h2 className="font-display text-base font-bold text-primary">Nouveau lien d’invitation</h2>
+          <h2 className="font-display text-base font-bold text-primary">
+            Lien personnel <span className="font-normal text-ink/70">(facultatif)</span>
+          </h2>
           <p className="mt-1 text-sm leading-relaxed text-ink/70">
-            Un lien par invité. Il ne sert qu’à une seule inscription : transféré à quelqu’un d’autre après usage, il ne donne accès à rien.
+            Pour un invité précis. Il ne sert qu’à une seule inscription : transféré à quelqu’un d’autre après usage, il ne donne accès à rien.
           </p>
         </div>
         <div>
@@ -123,7 +136,7 @@ export function InvitationsPanel({
             Lien créé{created.label ? ` pour ${created.label}` : ''}
           </p>
           <p className="mt-2 break-all rounded-xl bg-cream px-3 py-2 font-mono text-[13px] text-ink/80">{inviteUrl(created.code)}</p>
-          <ShareActions invitation={created} primary />
+          <ShareActions text={invitationMessage(created.code, created.label)} primary />
         </div>
       )}
 
@@ -172,7 +185,7 @@ export function InvitationsPanel({
             </div>
             {!i.used_at && (
               <div className="mt-2 flex flex-wrap items-center gap-2">
-                <ShareActions invitation={i} />
+                <ShareActions text={invitationMessage(i.code, i.label)} />
                 <button type="button" onClick={() => revoke(i)} className="ml-auto min-h-[40px] rounded-full px-3 text-sm font-semibold text-red-700 hover:bg-red-50">
                   Supprimer
                 </button>
@@ -183,7 +196,7 @@ export function InvitationsPanel({
       </ul>
       {!list.length && (
         <p className="py-8 text-center text-ink/70">
-          {invitations.length ? 'Aucun lien pour ce filtre.' : 'Aucun lien pour le moment : créez le premier ci-dessus.'}
+          {invitations.length ? 'Aucun lien pour ce filtre.' : 'Aucun lien personnel : le lien commun suffit, ceux-ci sont facultatifs.'}
         </p>
       )}
     </section>
@@ -191,9 +204,8 @@ export function InvitationsPanel({
 }
 
 /** Envoyer un lien : WhatsApp, partage du téléphone, ou copie */
-function ShareActions({ invitation, primary = false }: { invitation: Invitation; primary?: boolean }) {
+function ShareActions({ text, primary = false }: { text: string; primary?: boolean }) {
   const [copied, setCopied] = useState(false);
-  const text = invitationMessage(invitation.code, invitation.label);
   const canShare = typeof navigator !== 'undefined' && 'share' in navigator;
 
   async function copy() {

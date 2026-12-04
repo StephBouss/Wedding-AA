@@ -15,8 +15,8 @@ const CLOSED_MESSAGES: Record<NonNullable<PublicStatus['reason']>, string> = {
 
 type Errors = Partial<Record<'fullName' | 'phone' | 'form', string>>;
 
-/** Formulaire d'inscription, ouvert par un lien d'invitation personnel */
-export function RsvpForm({ inviteCode, onInviteUsed }: { inviteCode: string; onInviteUsed: () => void }) {
+/** Formulaire d'inscription : lien commun, ou lien d'invitation personnel (inviteCode) */
+export function RsvpForm({ inviteCode, onInviteUsed }: { inviteCode?: string; onInviteUsed?: () => void }) {
   const navigate = useNavigate();
   const [status, setStatus] = useState<PublicStatus | null>(null);
   const [statusLoaded, setStatusLoaded] = useState(false);
@@ -68,7 +68,7 @@ export function RsvpForm({ inviteCode, onInviteUsed }: { inviteCode: string; onI
           setDuplicate(true);
           break;
         case 'invite_used':
-          onInviteUsed(); // quelqu'un vient de s'inscrire avec ce lien
+          onInviteUsed?.(); // quelqu'un vient de s'inscrire avec ce lien
           return;
         case 'invalid_invite':
           setErrors({ form: 'Ce lien d’invitation n’est plus valide. Demandez aux mariés de vous en envoyer un nouveau.' });

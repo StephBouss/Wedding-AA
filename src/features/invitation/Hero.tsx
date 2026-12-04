@@ -14,7 +14,7 @@ const dayMonthYear = fmt({ day: 'numeric', month: 'long', year: 'numeric' });
  * la photo des mariés dans une arche dorée (motif du faire-part), fleurs aux
  * coins de l'arche, prénoms en or feuille, date, compte à rebours et action.
  */
-export function Hero({ savedToken, canRegister }: { savedToken: string | null; canRegister: boolean }) {
+export function Hero({ savedToken, onRegisterAnother }: { savedToken: string | null; onRegisterAnother: () => void }) {
   const { texts, couple } = wedding;
   const [first, second] = couple.shortNames.split('&').map((s) => s.trim());
 
@@ -63,11 +63,9 @@ export function Hero({ savedToken, canRegister }: { savedToken: string | null; c
                   <Icon name="ticket" />
                   Voir mon billet
                 </Link>
-                {canRegister && (
-                  <a href="#inscription" className="font-sans text-sm text-cream/75 underline underline-offset-4">
+                <a href="#inscription" onClick={onRegisterAnother} className="inline-flex min-h-[44px] items-center justify-center font-sans text-sm text-cream/75 underline underline-offset-4">
                     Inscrire une autre personne
                   </a>
-                )}
               </>
             ) : (
               <a href="#inscription" className="btn-gold text-lg">

@@ -78,8 +78,15 @@ let r = await rpc('get_invitation', [inviteJean]);
 ok('lien libre', r.status === 'ok' && !JSON.stringify(r).includes('Mba'), JSON.stringify(r));
 r = await rpc('get_invitation', ['lien-bidon']);
 ok('lien inconnu', r.status === 'invalid');
-r = await rpc('register_guest', ['Sans Lien', '066000010', 1, null, null, null]);
-ok('inscription sans lien refusée', r.status === 'invalid_invite', JSON.stringify(r));
+// Lien commun (sans code) : inscription ouverte, billet en attente, 1 place
+r = await rpc('register_guest', ['Lien Commun', '066000010', 2, 'Accompagnant', null, null]);
+ok('lien commun : inscription acceptée', r.status === 'ok' && r.token?.length >= 32, JSON.stringify(r));
+const gc = (await admin('select party_size, companions, confirmed_at from public.guests where token = $1', [r.token])).rows[0];
+ok('lien commun : 1 place, en attente de validation', gc.party_size === 1 && gc.companions === null && gc.confirmed_at === null, JSON.stringify(gc));
+ok('lien commun : billet sans QR tant que non validé', (await rpc('get_ticket', [r.token]))?.confirmed === false);
+r = await rpc('register_guest', ['Lien Commun Bis', '+241 66 00 00 10', 1, null, null, null, '']);
+ok('lien commun : même numéro refusé (doublon)', r.status === 'duplicate', JSON.stringify(r));
+await admin(`delete from public.guests where phone = '+24166000010'`);
 r = await rpc('register_guest', ['Faux Lien', '066000011', 1, null, null, null, 'lien-bidon']);
 ok('inscription avec un faux lien refusée', r.status === 'invalid_invite');
 

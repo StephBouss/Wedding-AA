@@ -8,17 +8,20 @@ import { Hero } from './Hero';
 import { Letter } from './Letter';
 import { Venue } from './Venue';
 import { DressCode } from './DressCode';
-import { ByInvitationOnly, InviteGate } from '../rsvp/InviteGate';
+import { InviteGate } from '../rsvp/InviteGate';
+import { RsvpForm } from '../rsvp/RsvpForm';
 import { useScrollReveal } from '@/lib/useScrollReveal';
 
 export default function InvitationPage() {
   const { code } = useParams();
   const [savedToken] = useState(() => storage.get(KEYS.ticket));
+  // Déjà inscrit sur ce téléphone, mais inscrit un proche avec le lien commun
+  const [another, setAnother] = useState(false);
   useScrollReveal();
 
   return (
     <div className="min-h-dvh">
-      <Hero savedToken={savedToken} canRegister={!!code} />
+      <Hero savedToken={savedToken} onRegisterAnother={() => setAnother(true)} />
       <Letter />
       <Venue />
       <DressCode />
@@ -34,19 +37,23 @@ export default function InvitationPage() {
             {/* filet or intérieur, comme une carte gravée */}
             <span className="pointer-events-none absolute inset-[7px] rounded-[22px] border border-accent/45" aria-hidden="true" />
             <div className="relative">
-              {/* Sans lien personnel, pas de formulaire : seuls les mariés envoient les invitations */}
+              {/* Lien commun (/) : formulaire ouvert à tous ; lien personnel (/i/<code>) : vérifié d'abord */}
               {code ? (
                 <InviteGate code={code} savedToken={savedToken} />
-              ) : savedToken ? (
+              ) : savedToken && !another ? (
                 <div className="flex flex-col gap-4 py-2 text-center">
                   <p className="font-serif text-[22px] italic text-primary">Vous êtes inscrit(e) sur ce téléphone. Votre billet vous attend.</p>
                   <Link to={`/billet/${savedToken}`} className="btn-gold">
                     <Icon name="ticket" />
                     Voir mon billet
                   </Link>
+                  <button type="button" onClick={() => setAnother(true)} className="btn-outline min-h-[48px]">
+                    <Icon name="users" />
+                    Inscrire une autre personne
+                  </button>
                 </div>
               ) : (
-                <ByInvitationOnly />
+                <RsvpForm />
               )}
             </div>
           </div>

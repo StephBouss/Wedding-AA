@@ -182,9 +182,9 @@ export const api = {
 
   getInvitation: (code: string) => rpc<InvitationStatus>('get_invitation', { p_code: code }),
 
-  // Inscription avec un lien d'invitation personnel (consommé par le serveur).
+  // Inscription par le lien commun, ou par un lien personnel (consommé par le serveur).
   // Toujours 1 place : seul l'administrateur peut passer un billet à 2 places.
-  register: (p: { inviteCode: string; fullName: string; phone: string; message: string; website: string }) =>
+  register: (p: { inviteCode?: string; fullName: string; phone: string; message: string; website: string }) =>
     rpc<RegisterResult>('register_guest', {
       p_full_name: p.fullName,
       p_phone: p.phone,
@@ -192,7 +192,7 @@ export const api = {
       p_companions: null,
       p_message: p.message || null,
       p_website: p.website || null,
-      p_invite_code: p.inviteCode,
+      p_invite_code: p.inviteCode ?? null,
     }),
 
   getTicket: (token: string) => rpc<Ticket | null>('get_ticket', { p_token: token }),
