@@ -65,3 +65,5 @@ export const placeLine = (p: Place) => [p.address, p.city].filter(Boolean).join(
 /** Lien public du site (pour les QR codes et les partages) */
 export const siteUrl = (__SITE_URL__ || window.location.origin).replace(/\/$/, '');
 export const ticketUrl = (token: string) => `${siteUrl}/billet/${token}`;
+/** Contenu du QR code : l'URL du billet suivie de sa référence (contrôlée au scan) */
+export const ticketQrText = (token: string, ref?: string) => (ref ? `${ticketUrl(token)}?ref=${encodeURIComponent(ref)}` : ticketUrl(token));

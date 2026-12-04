@@ -14,6 +14,8 @@ import { GuestEditor } from './GuestEditor';
 import { SettingsPanel } from './SettingsPanel';
 import { InvitationsPanel } from './InvitationsPanel';
 import { TablesPanel } from './TablesPanel';
+import { HostessesPanel } from './HostessesPanel';
+import { matchesRef } from '@/features/scan/offline';
 
 export default function AdminPage() {
   return (
@@ -23,7 +25,7 @@ export default function AdminPage() {
   );
 }
 
-type Tab = 'guests' | 'tables' | 'invitations' | 'messages' | 'settings';
+type Tab = 'guests' | 'tables' | 'invitations' | 'hostesses' | 'messages' | 'settings';
 type Sort = 'recent' | 'name' | 'table' | 'size' | 'arrived';
 
 function Dashboard({ session, logout }: { session: string; logout: () => void }) {
@@ -74,7 +76,8 @@ function Dashboard({ session, logout }: { session: string; logout: () => void })
           g.full_name.toLowerCase().includes(q) ||
           (g.companions ?? '').toLowerCase().includes(q) ||
           (!!tableQuery && tableKey(g.table_number) === tableQuery) ||
-          (digits.length >= 3 && (g.phone ?? '').includes(digits))),
+          (digits.length >= 3 && (g.phone ?? '').includes(digits)) ||
+          matchesRef(g.ref, q)),
     );
     const by: Record<Sort, (a: Guest, b: Guest) => number> = {
       recent: (a, b) => (b.created_at ?? '').localeCompare(a.created_at ?? ''),
@@ -88,8 +91,9 @@ function Dashboard({ session, logout }: { session: string; logout: () => void })
 
   function exportCsv() {
     const rows = [
-      ['Nom', 'Téléphone', 'Statut', 'Table', 'Places', 'Accompagnants', 'Entrés', 'Première arrivée', 'Inscrit le', 'Message', 'Lien du billet'],
+      ['Référence', 'Nom', 'Téléphone', 'Statut', 'Table', 'Places', 'Accompagnants', 'Entrés', 'Première arrivée', 'Scanné par', 'Inscrit le', 'Message', 'Lien du billet'],
       ...guests.map((g) => [
+        g.ref,
         g.full_name,
         g.phone ? formatPhone(g.phone) : '',
         g.confirmed === false ? 'En attente' : 'Validé',
@@ -98,6 +102,7 @@ function Dashboard({ session, logout }: { session: string; logout: () => void })
         g.companions,
         g.checked_in_count,
         fmtDateTime(g.first_checked_in_at),
+        [...new Set((g.checkins ?? []).map((c) => c.by).filter(Boolean))].join(', '),
         fmtDateTime(g.created_at),
         g.message,
         ticketUrl(g.token),
@@ -138,7 +143,12 @@ function Dashboard({ session, logout }: { session: string; logout: () => void })
           </p>
         )}
         {data && !data.settings.hostess_pin_set && (
-          <p className="alert-info">⚠️ Le PIN des hôtesses n'est pas encore défini (voir README, « set-pins.sql »).</p>
+          <p className="alert-info">
+            ⚠️ Aucune hôtesse n’a encore de code pour le scanner.{' '}
+            <button type="button" className="font-semibold underline" onClick={() => setTab('hostesses')}>
+              Générer les codes
+            </button>
+          </p>
         )}
 
         {/* Statistiques */}
@@ -176,12 +186,13 @@ function Dashboard({ session, logout }: { session: string; logout: () => void })
         </section>
 
         {/* Onglets */}
-        <nav className="grid grid-cols-3 gap-1 rounded-3xl bg-ink/5 p-1 sm:grid-cols-5 sm:rounded-full" role="tablist">
+        <nav className="grid grid-cols-3 gap-1 rounded-3xl bg-ink/5 p-1 sm:grid-cols-6 sm:rounded-full" role="tablist">
           {(
             [
               ['guests', `Invités (${stats.count})`],
               ['tables', 'Tables'],
               ['invitations', `Liens (${invitations.length})`],
+              ['hostesses', 'Hôtesses'],
               ['messages', `Messages (${messages.length})`],
               ['settings', 'Réglages'],
             ] as const
@@ -201,7 +212,7 @@ function Dashboard({ session, logout }: { session: string; logout: () => void })
         {tab === 'guests' && (
           <section className="flex flex-col gap-3">
             <div className="flex flex-col gap-2 sm:flex-row">
-              <input className="input flex-1" placeholder="Rechercher un nom, une table, un téléphone…" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Rechercher" />
+              <input className="input flex-1" placeholder="Nom, table, téléphone ou n° de billet…" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Rechercher" />
               <select className="input sm:w-56" value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Trier">
                 <option value="recent">Plus récents</option>
                 <option value="name">Nom (A → Z)</option>
@@ -261,7 +272,10 @@ function Dashboard({ session, logout }: { session: string; logout: () => void })
                     className="grid w-full grid-cols-[1fr_auto_auto] items-center gap-x-2 gap-y-1 rounded-2xl border border-ink/10 bg-white px-4 py-3 text-left shadow-sm hover:border-primary/40 md:grid-cols-[2fr_1.3fr_auto_auto_auto] md:gap-x-3"
                   >
                     <span className="min-w-0">
-                      <span className="block truncate font-bold">{g.full_name}</span>
+                      <span className="block truncate font-bold">
+                        {g.full_name}
+                        {g.ref && <span className="ml-2 font-mono text-[13px] font-semibold text-ink/50">{g.ref}</span>}
+                      </span>
                       {g.companions && <span className="block truncate text-sm text-ink/65">avec {g.companions}</span>}
                     </span>
                     <span className="order-3 col-span-3 text-sm text-ink/65 md:order-none md:col-span-1">
@@ -306,6 +320,10 @@ function Dashboard({ session, logout }: { session: string; logout: () => void })
               setTab('guests');
             }}
           />
+        )}
+
+        {tab === 'hostesses' && (
+          <HostessesPanel session={session} hostesses={data?.hostesses ?? []} onChanged={load} onUnauthorized={logout} />
         )}
 
         {tab === 'invitations' && <InvitationsPanel session={session} invitations={invitations} onChanged={load} onUnauthorized={logout} />}

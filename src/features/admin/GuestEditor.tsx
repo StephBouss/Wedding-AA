@@ -236,8 +236,25 @@ export function GuestEditor({
 
             {guest && (
               <div className="rounded-2xl bg-cream p-3 text-sm text-ink/75">
+                {guest.ref && (
+                  <p>
+                    Billet n° <span className="font-mono font-bold text-primary">{guest.ref}</span>
+                  </p>
+                )}
                 <p>Inscrit le {fmtDateTime(guest.created_at)}</p>
-                {guest.first_checked_in_at && <p>1re arrivée : {fmtDateTime(guest.first_checked_in_at)}</p>}
+                {/* chaque entrée validée : combien, quand, par quelle hôtesse */}
+                {guest.checkins?.length ? (
+                  <ul className="my-1">
+                    {guest.checkins.map((c, i) => (
+                      <li key={i}>
+                        {c.count} entrée{c.count > 1 ? 's' : ''} le {fmtDateTime(c.at)}
+                        {c.by ? ` · scanné par ${c.by}` : ''}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  guest.first_checked_in_at && <p>1re arrivée : {fmtDateTime(guest.first_checked_in_at)}</p>
+                )}
                 <a href={ticketUrl(guest.token)} target="_blank" rel="noopener noreferrer" className="font-semibold text-primary underline">
                   Ouvrir son billet
                 </a>

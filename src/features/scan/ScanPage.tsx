@@ -8,17 +8,17 @@ import { CameraScanner } from './CameraScanner';
 import { ManualSearch } from './ManualSearch';
 import { ResultPanel, type PanelState } from './ResultPanel';
 import { useCheckinEngine } from './useCheckinEngine';
-import { extractToken, feedback, statusOf, unlockAudio } from './offline';
+import { feedback, parseQr, statusOf, unlockAudio } from './offline';
 
 export default function ScanPage() {
   return (
     <PinGate role="hostess" title="Accueil des invités" dark>
-      {(session, logout) => <Scanner session={session} logout={logout} />}
+      {(session, logout, who) => <Scanner session={session} logout={logout} who={who} />}
     </PinGate>
   );
 }
 
-function Scanner({ session, logout }: { session: string; logout: () => void }) {
+function Scanner({ session, logout, who }: { session: string; logout: () => void; who: string | null }) {
   const engine = useCheckinEngine(session, logout);
   const [started, setStarted] = useState(false);
   const [panel, setPanel] = useState<PanelState | null>(null);
@@ -43,11 +43,22 @@ function Scanner({ session, logout }: { session: string; logout: () => void }) {
     };
   }, [started]);
 
+  // `ref` : référence lue dans le QR code ; elle doit être celle du billet
   const showLookup = useCallback(
-    async (token: string) => {
+    async (token: string, ref: string | null = null) => {
       setPanel({ kind: 'loading' });
       try {
         const r = await engine.lookup(token);
+        if (ref && r.guest?.ref && r.guest.ref.toUpperCase() !== ref) {
+          feedback('error');
+          setPanel({
+            kind: 'result',
+            status: 'invalid',
+            offline: r.offline,
+            note: `La référence du QR code (${ref}) ne correspond pas à celle du billet (${r.guest.ref}). QR code modifié : appelez un responsable.`,
+          });
+          return;
+        }
         feedback(r.status === 'valid' ? 'ok' : r.status === 'invalid' || r.status === 'pending' ? 'error' : 'warn');
         setPanel({ kind: 'result', ...r });
       } catch (e) {
@@ -60,13 +71,13 @@ function Scanner({ session, logout }: { session: string; logout: () => void }) {
 
   const onScan = useCallback(
     (text: string) => {
-      const token = extractToken(text);
-      if (!token) {
+      const qr = parseQr(text);
+      if (!qr) {
         feedback('error');
         setPanel({ kind: 'result', status: 'invalid', offline: false });
         return;
       }
-      showLookup(token);
+      showLookup(qr.token, qr.ref);
     },
     [showLookup],
   );
@@ -140,6 +151,11 @@ function Scanner({ session, logout }: { session: string; logout: () => void }) {
             <span className="h-2 w-2 rounded-full bg-white" />
             {engine.online ? 'En ligne' : 'Hors ligne'}
           </span>
+          {who && (
+            <span className="max-w-[40%] truncate rounded-full bg-white/15 px-3 py-1 text-sm font-semibold" title="Hôtesse connectée">
+              {who}
+            </span>
+          )}
           {engine.pending > 0 && (
             <span className="rounded-full bg-amber-400 px-3 py-1 text-sm font-bold text-ink">{engine.pending} en attente de synchro</span>
           )}

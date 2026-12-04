@@ -42,12 +42,23 @@ export const statusOf = (g: Guest): ScanStatus =>
         ? 'partial'
         : 'complete';
 
-/** Extrait le jeton d'un QR code (URL …/billet/<jeton> ou jeton seul) */
-export function extractToken(text: string): string | null {
+/**
+ * Lit un QR code : URL …/billet/<jeton>?ref=<référence>, ou jeton seul.
+ * La référence est absente des anciens QR codes.
+ */
+export function parseQr(text: string): { token: string; ref: string | null } | null {
   const t = text.trim();
   const m = t.match(/\/billet\/([A-Za-z0-9_-]{16,})/);
-  if (m) return m[1];
-  return /^[A-Za-z0-9_-]{16,}$/.test(t) ? t : null;
+  const token = m ? m[1] : /^[A-Za-z0-9_-]{16,}$/.test(t) ? t : null;
+  if (!token) return null;
+  const r = t.match(/[?&]ref=([A-Za-z0-9-]{1,20})/);
+  return { token, ref: r ? r[1].toUpperCase() : null };
+}
+
+/** Recherche locale par référence : « AA-012 », « aa 12 », « 12 » */
+export function matchesRef(ref: string | undefined, q: string): boolean {
+  const c = q.toLowerCase().replace(/[\s-]/g, '');
+  return !!ref && /\d/.test(c) && ref.toLowerCase().replace(/-/g, '').includes(c);
 }
 
 export function uuid(): string {

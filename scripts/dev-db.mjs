@@ -1,6 +1,6 @@
 // Base de DÉMO en mémoire (PGlite) pour développer sans toucher à Neon.
 // Utilisée par `npm run dev` quand DATABASE_URL n'est pas définie, ou avec
-// `npm run dev:demo`. PIN de test : hôtesses 111111, admin 999999.
+// `npm run dev:demo`. PIN de test : admin 999999, Hôtesse 1 111111, Hôtesse 2 222222.
 // Les données sont perdues à l'arrêt du serveur.
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -10,7 +10,12 @@ import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
 export async function createDemoExec({ seed = true } = {}) {
   const db = await PGlite.create({ extensions: { pgcrypto } });
   for (const f of readdirSync('db/migrations').sort()) await db.exec(readFileSync(join('db/migrations', f), 'utf8'));
-  await db.exec(readFileSync('db/set-pins.sql', 'utf8').replace('CHANGEZ-MOI-HOTESSES', '111111').replace('CHANGEZ-MOI-ADMIN', '999999'));
+  await db.exec(readFileSync('db/set-pins.sql', 'utf8').replace('CHANGEZ-MOI-ADMIN', '999999'));
+  // deux hôtesses de démo avec leur propre code
+  await db.exec(`
+    update public.hostesses set name = 'Sandrine', pin_hash = extensions.crypt('111111', extensions.gen_salt('bf', 8)), pin_set_at = now() where id = 1;
+    update public.hostesses set pin_hash = extensions.crypt('222222', extensions.gen_salt('bf', 8)), pin_set_at = now() where id = 2;
+  `);
 
   if (seed) {
     const names = ['Jean Mba', 'Marie Nzé', 'Paul Ondo', 'Sylvie Obame', 'Hervé Ndong', 'Clarisse Moussavou'];

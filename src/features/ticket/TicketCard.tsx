@@ -5,13 +5,13 @@ import { Hour } from '@/components/Hour';
 import { Icon } from '@/components/Icon';
 import type { Ticket } from '@/lib/api';
 import { tableLabel } from '@/lib/table';
-import { eventDateLong, program, ticketMoment, ticketUrl } from '@/lib/event';
+import { eventDateLong, program, ticketMoment, ticketQrText } from '@/lib/event';
 
 type Props = { token: string; ticket: Ticket };
 
 /**
- * Carte billet. Le QR code ne contient QUE l'URL du billet (jeton aléatoire),
- * jamais le nom de l'invité. Ce composant sert aussi à l'export PNG.
+ * Carte billet. Le QR code ne contient QUE l'URL du billet (jeton aléatoire)
+ * et son numéro de référence, jamais le nom de l'invité. Ce composant sert aussi à l'export PNG.
  * Tant que les mariés n'ont pas validé le billet, il n'y a pas de QR code.
  */
 export const TicketCard = forwardRef<HTMLDivElement, Props>(function TicketCard({ token, ticket }, ref) {
@@ -20,13 +20,13 @@ export const TicketCard = forwardRef<HTMLDivElement, Props>(function TicketCard(
 
   useEffect(() => {
     if (!confirmed) return;
-    QRCode.toDataURL(ticketUrl(token), {
+    QRCode.toDataURL(ticketQrText(token, ticket.ref), {
       errorCorrectionLevel: 'M',
       margin: 1,
       width: 720,
       color: { dark: '#0B1236', light: '#FFFFFF' },
     }).then(setQr);
-  }, [token, confirmed]);
+  }, [token, ticket.ref, confirmed]);
 
   const { couple, event, images } = wedding;
 
@@ -102,7 +102,12 @@ export const TicketCard = forwardRef<HTMLDivElement, Props>(function TicketCard(
               <div className="aspect-square w-full animate-pulse rounded-xl bg-ink/5" />
             )}
           </div>
-          <p className="mt-3 text-sm font-semibold text-primary">Présentez ce QR code à l'entrée de la {ticketMoment.title.toLowerCase()}</p>
+          {ticket.ref && (
+            <p className="mt-2 text-[13px] text-ink/70">
+              Billet n° <span className="font-mono text-[15px] font-bold tracking-wider text-primary">{ticket.ref}</span>
+            </p>
+          )}
+          <p className="mt-2 text-sm font-semibold text-primary">Présentez ce QR code à l'entrée de la {ticketMoment.title.toLowerCase()}</p>
             </>
           ) : (
             <div className="mx-auto mt-4 flex w-[260px] max-w-full flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-accent/60 bg-cream px-4 py-6">

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, NetworkError, UnauthorizedError, type Guest, type LiveStats, type ScanStatus } from '@/lib/api';
-import { applyQueue, loadQueue, loadSnapshot, saveQueue, saveSnapshot, statusOf, uuid, type Pending } from './offline';
+import { applyQueue, matchesRef, loadQueue, loadSnapshot, saveQueue, saveSnapshot, statusOf, uuid, type Pending } from './offline';
 
 export type LookupResult = { status: ScanStatus; guest?: Guest; offline: boolean };
 export type AdmitResult =
@@ -199,7 +199,8 @@ export function useCheckinEngine(session: string, onUnauthorized: () => void) {
             (g) =>
               g.full_name.toLowerCase().includes(s) ||
               (g.companions ?? '').toLowerCase().includes(s) ||
-              (digits.length >= 4 && (g.phone ?? '').includes(digits)),
+              (digits.length >= 4 && (g.phone ?? '').includes(digits)) ||
+              matchesRef(g.ref, s),
           )
           .slice(0, 20);
       }

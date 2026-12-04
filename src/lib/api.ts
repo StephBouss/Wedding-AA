@@ -65,6 +65,8 @@ export type RegisterResult =
   | { status: 'invalid'; field?: string; max?: number };
 
 export type Ticket = {
+  /** numéro de référence lisible (« AA-012 »), aussi inscrit dans le QR code */
+  ref?: string;
   full_name: string;
   party_size: number;
   companions: string | null;
@@ -87,9 +89,14 @@ export type Invitation = {
   guest_name: string | null;
 };
 
+/** Entrée validée : combien de personnes, quand, par qui */
+export type CheckinEntry = { count: number; at: string; by: string | null; hostess_id: number | null };
+
 export type Guest = {
   id: string;
   token: string;
+  /** numéro de référence lisible (« AA-012 ») */
+  ref?: string;
   full_name: string;
   party_size: number;
   companions: string | null;
@@ -101,6 +108,10 @@ export type Guest = {
   remaining: number;
   first_checked_in_at: string | null;
   last_checked_in_at: string | null;
+  /** dernière hôtesse (ou « Les mariés ») à avoir validé une entrée */
+  checked_in_by?: string | null;
+  /** historique des entrées (admin) */
+  checkins?: CheckinEntry[];
   phone?: string;
   message?: string | null;
   created_at?: string;
@@ -116,8 +127,11 @@ export type CheckInResult =
   | { status: 'exceeds' | 'pending'; guest: Guest }
   | { status: 'invalid' | 'invalid_count' };
 
+/** Hôtesse connectée */
+export type StaffWho = { id: number; name: string } | null;
+
 export type LoginResult =
-  | { status: 'ok'; session: string; role: 'hostess' | 'admin'; expires_at: string }
+  | { status: 'ok'; session: string; role: 'hostess' | 'admin'; expires_at: string; hostess?: StaffWho }
   | { status: 'invalid_pin' | 'rate_limited' | 'not_configured' | 'invalid' };
 
 export type LiveStats = { guests: number; reserved: number; checked_in: number; capacity: number };
@@ -131,7 +145,18 @@ export type AdminSettings = {
   seats_per_table?: number;
   hostess_pin_set: boolean;
 };
-export type AdminOverview = { settings: AdminSettings; guests: Guest[]; invitations?: Invitation[] };
+/** Profil d'hôtesse (10 au total) ; son code PIN n'est jamais renvoyé, sauf à la génération */
+export type Hostess = {
+  id: number;
+  name: string;
+  pin_set: boolean;
+  pin_set_at: string | null;
+  /** entrées validées / personnes entrées */
+  scans: number;
+  people: number;
+  last_scan_at: string | null;
+};
+export type AdminOverview = { settings: AdminSettings; guests: Guest[]; invitations?: Invitation[]; hostesses?: Hostess[] };
 export type SimpleStatus = { status: string; field?: string };
 /** Placement refusé : la table n'a plus assez de places libres */
 export type TableFull = { status: 'table_full'; field: 'table_number'; table: string; free: number; seats: number };
@@ -166,7 +191,7 @@ export const api = {
   // ---------- Personnel -------------------------------------------------------
   login: (role: 'hostess' | 'admin', pin: string) => rpc<LoginResult>('staff_login', { p_role: role, p_pin: pin }),
   logout: (session: string) => rpc<void>('staff_logout', { p_session: session }),
-  checkSession: (session: string) => rpc<{ valid: boolean; role?: string }>('staff_check', { p_session: session }),
+  checkSession: (session: string) => rpc<{ valid: boolean; role?: string; hostess?: StaffWho }>('staff_check', { p_session: session }),
 
   scan: (token: string, session: string) => rpc<ScanResult>('scan_ticket', { p_token: token, p_session: session }),
   checkIn: (token: string, session: string, count: number, clientId?: string, scannedAt?: string) =>
@@ -223,6 +248,15 @@ export const api = {
       p_label: label.trim() || null,
     }),
   adminDeleteInvitation: (session: string, id: string) => rpc<SimpleStatus>('admin_delete_invitation', { p_session: session, p_id: id }),
+  adminRenameHostess: (session: string, id: number, name: string) =>
+    rpc<SimpleStatus>('admin_rename_hostess', { p_session: session, p_id: id, p_name: name }),
+  /** 'generate' : nouveau code (renvoyé une seule fois) · 'clear' : plus de code */
+  adminHostessPin: (session: string, id: number, action: 'generate' | 'clear') =>
+    rpc<{ status: 'ok'; pin: string | null } | { status: 'invalid' | 'not_found' | 'error' }>('admin_hostess_pin', {
+      p_session: session,
+      p_id: id,
+      p_action: action,
+    }),
   adminDeleteGuest: (session: string, id: string) => rpc<SimpleStatus>('admin_delete_guest', { p_session: session, p_id: id }),
   adminUpdateSettings: (session: string, s: { capacity: number; maxPartySize: number; rsvpOpen: boolean; deadline: string | null }) =>
     rpc<SimpleStatus>('admin_update_settings', {

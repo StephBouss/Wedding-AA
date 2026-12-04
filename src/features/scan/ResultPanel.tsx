@@ -3,6 +3,12 @@ import type { Guest, ScanStatus } from '@/lib/api';
 import { fmtTime } from '@/lib/event';
 import { tableLabel } from '@/lib/table';
 
+/** Numéro de référence du billet (« N° AA-012 ») */
+function Ref({ guest }: { guest: Guest }) {
+  if (!guest.ref) return null;
+  return <p className="font-mono text-lg font-bold tracking-wider opacity-90">N° {guest.ref}</p>;
+}
+
 /** Table de l'invité, en grand : l'hôtesse peut l'y conduire tout de suite */
 function TableBadge({ table }: { table?: string | null }) {
   const label = tableLabel(table);
@@ -68,6 +74,7 @@ export function ResultPanel({
         <Mark>✓</Mark>
         <Big>Entrée validée</Big>
         <p className="text-3xl font-bold">{state.guest.full_name}</p>
+        <Ref guest={state.guest} />
         <TableBadge table={state.guest.table_number} />
         <p className="text-2xl">{plural(state.count, 'personne entre', 'personnes entrent')}</p>
         {state.guest.remaining > 0 && <p className="text-lg opacity-90">Reste {plural(state.guest.remaining, 'place', 'places')} pour plus tard</p>}
@@ -84,7 +91,7 @@ export function ResultPanel({
       <Shell tone="red" onClose={onClose}>
         <Mark>✕</Mark>
         <Big>Billet invalide</Big>
-        <p className="text-xl">Ce QR code ne correspond à aucun billet.</p>
+        <p className="text-xl">{note ?? 'Ce QR code ne correspond à aucun billet.'}</p>
         {offline && <Badge>Vérifié hors ligne — liste locale</Badge>}
         <CloseButton onClose={onClose} />
       </Shell>
@@ -98,6 +105,7 @@ export function ResultPanel({
         <Mark>!</Mark>
         <Big>Billet non validé</Big>
         <p className="break-words text-[30px] font-extrabold leading-tight">{guest.full_name}</p>
+        <Ref guest={guest} />
         <p className="text-xl">Les mariés n’ont pas encore validé ce billet. Appelez un responsable avant de laisser entrer.</p>
         {offline && <Badge>Vérifié hors ligne — liste locale</Badge>}
         <CloseButton onClose={onClose} />
@@ -113,6 +121,7 @@ export function ResultPanel({
       <Mark>{status === 'valid' ? '✓' : '!'}</Mark>
       <Big>{status === 'valid' ? 'Billet valide' : 'Déjà scanné'}</Big>
       <p className="break-words text-[34px] font-extrabold leading-tight">{guest.full_name}</p>
+      <Ref guest={guest} />
       {guest.companions && <p className="text-lg opacity-90">avec {guest.companions}</p>}
       <TableBadge table={guest.table_number} />
       <p className="text-2xl font-semibold">{plural(guest.party_size, 'personne', 'personnes')}</p>
@@ -126,6 +135,7 @@ export function ResultPanel({
             déjà entrée{guest.checked_in_count > 1 ? 's' : ''}
           </p>
           {guest.first_checked_in_at && <p>1er passage à {fmtTime(guest.first_checked_in_at)}</p>}
+          {guest.checked_in_by && <p>Scanné par {guest.checked_in_by}</p>}
           {canAdmit ? (
             <p className="font-bold">Il reste {plural(guest.remaining, 'place', 'places')}</p>
           ) : (

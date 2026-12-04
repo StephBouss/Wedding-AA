@@ -47,7 +47,7 @@ const admin = (sql, p) => db.query(sql, p); // superuser (équivalent SQL Editor
 
 // --- Sécurité : aucun accès direct ---------------------------------------
 console.log('\nSécurité');
-for (const t of ['guests', 'settings', 'checkins', 'staff_sessions', 'rate_limits', 'invitations']) {
+for (const t of ['guests', 'settings', 'checkins', 'staff_sessions', 'rate_limits', 'invitations', 'hostesses']) {
   ok(`anon ne peut pas lire ${t}`, (await throws(() => asAnon(`select * from public.${t}`)))?.includes('permission denied'));
 }
 ok('anon ne peut pas écrire dans guests',
@@ -155,20 +155,27 @@ ok('téléphone non inscrit', r.status === 'not_found');
 // --- Personnel -------------------------------------------------------------
 console.log('\nConnexion personnel');
 r = await rpc('staff_login', ['hostess', '123456']);
-ok('PIN non configuré', r.status === 'not_configured');
-await db.exec(readFileSync('db/set-pins.sql', 'utf8')
-  .replace('CHANGEZ-MOI-HOTESSES', '111111').replace('CHANGEZ-MOI-ADMIN', '999999'));
-ok('PIN stocké haché', !(await admin(`select hostess_pin_hash h from public.settings`)).rows[0].h.includes('111111'));
-r = await rpc('staff_login', ['hostess', '000000']);
-ok('mauvais PIN refusé', r.status === 'invalid_pin');
-r = await rpc('staff_login', ['hostess', '999999']);
-ok('PIN admin refusé pour le rôle hôtesse', r.status === 'invalid_pin');
-r = await rpc('staff_login', ['hostess', '111111']);
-ok('bon PIN hôtesse', r.status === 'ok' && r.session);
-const hs = r.session;
+ok('aucune hôtesse avec un code : non configuré', r.status === 'not_configured');
+r = await rpc('staff_login', ['admin', '999999']);
+ok('PIN admin non configuré', r.status === 'not_configured');
+await db.exec(readFileSync('db/set-pins.sql', 'utf8').replace('CHANGEZ-MOI-ADMIN', '999999'));
+ok('PIN admin stocké haché', !(await admin(`select admin_pin_hash h from public.settings`)).rows[0].h.includes('999999'));
 r = await rpc('staff_login', ['admin', '999999']);
 const as = r.session;
-ok('bon PIN admin', r.status === 'ok');
+ok('bon PIN admin', r.status === 'ok' && r.hostess === null);
+ok('10 profils d’hôtesses', (await rpc('admin_overview', [as])).hostesses.length === 10);
+r = await rpc('admin_hostess_pin', [as, 1, 'generate']);
+ok('code hôtesse généré : 6 chiffres', r.status === 'ok' && /^\d{6}$/.test(r.pin), JSON.stringify(r));
+const pin1 = r.pin;
+ok('code hôtesse stocké haché', !(await admin('select pin_hash h from public.hostesses where id = 1')).rows[0].h.includes(pin1));
+r = await rpc('staff_login', ['hostess', pin1 === '000000' ? '000001' : '000000']);
+ok('mauvais PIN refusé', r.status === 'invalid_pin');
+r = await rpc('staff_login', ['hostess', '999999']);
+ok('PIN admin refusé pour le rôle hôtesse', r.status === 'invalid_pin' || (pin1 === '999999' && r.status === 'ok'));
+r = await rpc('staff_login', ['hostess', pin1]);
+ok('bon PIN hôtesse : session au nom de l’hôtesse', r.status === 'ok' && r.session && r.hostess?.id === 1 && r.hostess.name === 'Hôtesse 1', JSON.stringify(r));
+const hs = r.session;
+ok('staff_check : nom de l’hôtesse', (await rpc('staff_check', [hs])).hostess?.name === 'Hôtesse 1');
 
 ok('scan sans session refusé', (await throws(() => rpc('scan_ticket', [token1, 'faux'])))?.includes('unauthorized'));
 ok('admin_overview avec session hôtesse refusé', (await throws(() => rpc('admin_overview', [hs])))?.includes('unauthorized'));
@@ -338,6 +345,61 @@ ok('table nommée : « honneur » = « Honneur »', r.status === 'table_full' &&
 r = await rpc('admin_add_guest', [as, 'Sans table', tel(19), 2, null, null]);
 ok('sans table : jamais bloqué', r.status === 'ok', JSON.stringify(r));
 ok('fonctions de plan privées', (await throws(() => asAnon(`select private.check_table_room('1', 1, null)`)))?.includes('permission denied'));
+
+// --- Hôtesses : qui a scanné, références --------------------------------------
+console.log('\nHôtesses et références');
+r = await rpc('admin_rename_hostess', [as, 2, '  Prisca   Ndong ']);
+ok('renommer une hôtesse', r.status === 'ok');
+ok('renommer : nom vide refusé', (await rpc('admin_rename_hostess', [as, 2, '  '])).status === 'invalid');
+ok('renommer : profil 11 inexistant', (await rpc('admin_rename_hostess', [as, 11, 'X'])).status === 'not_found');
+ok('une hôtesse ne gère pas les profils', (await throws(() => rpc('admin_hostess_pin', [hs, 2, 'generate'])))?.includes('unauthorized'));
+const pin2 = (await rpc('admin_hostess_pin', [as, 2, 'generate'])).pin;
+ok('codes différents entre hôtesses', pin2 && pin2 !== pin1);
+r = await rpc('staff_login', ['hostess', pin2]);
+ok('2e hôtesse connectée sous son nom', r.status === 'ok' && r.hostess?.name === 'Prisca Ndong', JSON.stringify(r));
+let hs2 = r.session;
+const hs1 = (await rpc('staff_login', ['hostess', pin1])).session;
+
+r = await rpc('admin_add_guest', [as, 'Couple Trace', '065000001', 2, null, '20']);
+const tTrace = r.token;
+const refTrace = (await rpc('get_ticket', [tTrace])).ref;
+ok('référence sur le billet', /^AA-\d{3,}$/.test(refTrace), refTrace);
+r = await rpc('check_in', [tTrace, hs1, 1, null, null]);
+ok('entrée : hôtesse 1 enregistrée', r.status === 'ok' && r.guest.checked_in_by === 'Hôtesse 1', JSON.stringify(r.guest));
+r = await rpc('check_in', [tTrace, hs2, 1, null, null]);
+ok('entrée : hôtesse 2 enregistrée', r.status === 'ok' && r.guest.checked_in_by === 'Prisca Ndong');
+let row = (await admin('select array_agg(c.hostess_id order by c.id) h, array_agg(c.staff_role order by c.id) r from public.checkins c join public.guests g on g.id = c.guest_id where g.token = $1', [tTrace])).rows[0];
+ok('en base : chaque entrée sait quelle hôtesse a scanné', row.h.join() === '1,2' && row.r.join() === 'hostess,hostess', JSON.stringify(row));
+r = await rpc('admin_overview', [as]);
+const gTrace = r.guests.find((g) => g.token === tTrace);
+ok('admin : historique des entrées par hôtesse', gTrace.checkins.length === 2 && gTrace.checkins.map((c) => c.by).join() === 'Hôtesse 1,Prisca Ndong', JSON.stringify(gTrace.checkins));
+const h2 = r.hostesses.find((h) => h.id === 2);
+ok('admin : compteur de scans par hôtesse', h2.scans === 1 && h2.people === 1 && h2.pin_set && h2.last_scan_at, JSON.stringify(h2));
+ok('admin : profils sans code inactifs', r.hostesses.filter((h) => !h.pin_set).length === 8);
+
+r = await rpc('admin_add_guest', [as, 'Entree Maries', '065000002', 1, null, '20']);
+r = await rpc('check_in', [r.token, as, 1, null, null]);
+ok('entrée validée par les mariés : tracée', r.status === 'ok' && r.guest.checked_in_by === 'Les mariés');
+
+r = await rpc('search_guests', [refTrace, hs1]);
+ok('recherche par référence (AA-0xx)', r.length === 1 && r[0].token === tTrace, JSON.stringify(r.map((g) => g.ref)));
+r = await rpc('search_guests', [refTrace.toLowerCase().replace('-', ' '), hs1]);
+ok('recherche par référence (minuscules, espace)', r.some((g) => g.token === tTrace));
+r = await rpc('scan_ticket', [tTrace, hs1]);
+ok('scan : référence et dernière hôtesse', r.guest.ref === refTrace && r.guest.checked_in_by === 'Prisca Ndong');
+const refs = (await admin('select count(*)::int n, count(distinct ref)::int d from public.guests')).rows[0];
+ok('références uniques', refs.n === refs.d, JSON.stringify(refs));
+r = await rpc('admin_add_guest', [as, 'Ref Suivante', '065000003', 1, null, null]);
+ok('références qui se suivent', (await rpc('get_ticket', [r.token])).ref > refTrace);
+
+r = await rpc('admin_hostess_pin', [as, 2, 'generate']);
+ok('nouveau code : ancienne session fermée', r.status === 'ok' && (await rpc('staff_check', [hs2])).valid === false);
+ok('nouveau code : ancien code refusé', r.pin === pin2 || (await rpc('staff_login', ['hostess', pin2])).status === 'invalid_pin');
+hs2 = (await rpc('staff_login', ['hostess', r.pin])).session;
+r = await rpc('admin_hostess_pin', [as, 2, 'clear']);
+ok('code retiré : déconnectée', r.status === 'ok' && (await rpc('staff_check', [hs2])).valid === false);
+ok('historique conservé après retrait du code', (await admin('select count(*)::int n from public.checkins where hostess_id = 2')).rows[0].n === 1);
+ok('fonctions hôtesses privées', (await throws(() => asAnon('select private.hostesses_json()')))?.includes('permission denied'));
 
 // --- Limitation --------------------------------------------------------------
 console.log('\nAnti-abus');

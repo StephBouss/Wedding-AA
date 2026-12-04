@@ -48,11 +48,11 @@ export function ManualSearch({
           <Icon name="search" className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-ink/50" />
           <input
             className="input pl-11 text-lg"
-            placeholder="Nom ou téléphone"
+            placeholder="Nom, téléphone ou n° de billet"
             value={q}
             onChange={(e) => setQ(e.target.value)}
             autoFocus
-            aria-label="Nom ou téléphone"
+            aria-label="Nom, téléphone ou numéro de billet"
           />
         </div>
         <button onClick={onClose} className="flex h-[52px] w-[52px] items-center justify-center rounded-full bg-ink/5" aria-label="Fermer">
@@ -63,7 +63,7 @@ export function ManualSearch({
       <div className="flex-1 overflow-y-auto px-3 py-3">
         {loading && <p className="py-6 text-center text-ink/60">Recherche…</p>}
         {!loading && results?.length === 0 && <p className="py-6 text-center text-lg text-ink/70">Aucun invité trouvé.</p>}
-        {!loading && !results && <p className="py-6 text-center text-ink/60">Tapez au moins 2 lettres du nom, ou 4 chiffres du téléphone.</p>}
+        {!loading && !results && <p className="py-6 text-center text-ink/60">Tapez au moins 2 lettres du nom, 4 chiffres du téléphone, ou le n° du billet (AA-012).</p>}
         <ul className="flex flex-col gap-2">
           {results?.map((g) => {
             const done = g.remaining === 0;
@@ -76,6 +76,7 @@ export function ManualSearch({
                   <span className="min-w-0">
                     <span className="block truncate text-lg font-bold">{g.full_name}</span>
                     <span className="block text-sm text-ink/65">
+                      {g.ref ? `${g.ref} · ` : ''}
                       {g.phone ? formatPhone(g.phone) : ''}
                       {g.table_number ? ` · ${tableLabel(g.table_number)}` : ''}
                       {g.companions ? ` · avec ${g.companions}` : ''}
