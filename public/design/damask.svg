@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="200" height="260" viewBox="0 0 200 260">
+  <!-- Damas « Chic royal » : médaillon en ogive et fleur de lys en or, en quinconce -->
+  <defs>
+    <g id="half" fill="none" stroke="#E2C27A" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round">
+      <!-- médaillon en ogive -->
+      <path d="M0,-74 C8,-62 24,-54 32,-38 C40,-22 36,-4 27,8 C19,19 30,34 22,48 C15,60 6,64 0,74"/>
+      <!-- fleuron au sommet -->
+      <path d="M0,-58 C5,-53 5,-47 0,-43"/>
+      <!-- fleur de lys : pétale central et pétale latéral enroulé -->
+      <path d="M0,-38 C9,-28 13,-16 9,-5 C6,2 2,4 0,9"/>
+      <path d="M0,7 C9,-3 22,-3 24,7 C25,15 17,19 13,13 C10,9 14,5 17,8"/>
+      <!-- bandeau -->
+      <path d="M0,14 L9,14"/>
+      <!-- tige et feuilles -->
+      <path d="M0,20 C9,22 15,30 13,38 C8,36 3,30 0,26"/>
+      <!-- enroulement de la base -->
+      <path d="M0,48 C8,48 13,55 8,60 C5,63 1,60 3,57"/>
+    </g>
+    <g id="motif">
+      <use xlink:href="#half"/>
+      <use xlink:href="#half" transform="scale(-1,1)"/>
+      <circle cy="-66" r="1.4" fill="#E2C27A"/>
+      <circle cy="34" r="1.4" fill="#E2C27A"/>
+    </g>
+    <!-- petite fleur entre les médaillons -->
+    <g id="bud" fill="none" stroke="#E2C27A" stroke-width="1">
+      <circle cx="0" cy="-5" r="3"/><circle cx="0" cy="5" r="3"/><circle cx="-5" cy="0" r="3"/><circle cx="5" cy="0" r="3"/>
+    </g>
+  </defs>
+  <g opacity="0.13">
+    <use xlink:href="#motif" transform="translate(100,130)"/>
+    <use xlink:href="#motif"/>
+    <use xlink:href="#motif" transform="translate(200,0)"/>
+    <use xlink:href="#motif" transform="translate(0,260)"/>
+    <use xlink:href="#motif" transform="translate(200,260)"/>
+    <use xlink:href="#bud" transform="translate(100,0)"/>
+    <use xlink:href="#bud" transform="translate(100,260)"/>
+    <use xlink:href="#bud" transform="translate(0,130)"/>
+    <use xlink:href="#bud" transform="translate(200,130)"/>
+  </g>
+</svg>

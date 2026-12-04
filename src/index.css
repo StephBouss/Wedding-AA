@@ -40,12 +40,17 @@
     @apply mx-auto w-full max-w-lg px-4;
   }
 
-  /* Fond velours bleu nuit, éclairé par le haut */
+  /* Fond velours bleu roi tendu d'un damas or (« Chic royal »), éclairé par
+     le haut, bords assombris pour garder la lecture au centre */
   .velvet {
     background-color: rgb(var(--c-night));
     background-image:
+      radial-gradient(140% 90% at 50% 45%, transparent 55%, rgb(5 12 40 / 0.55) 100%),
+      url('/design/damask.svg'),
       radial-gradient(120% 60% at 50% 0%, rgb(43 82 184 / 0.85) 0%, transparent 70%),
       radial-gradient(90% 50% at 50% 100%, rgb(8 18 58 / 0.9) 0%, transparent 70%);
+    background-size: auto, 200px 260px, auto, auto;
+    background-position: center, center top, center, center;
     @apply text-cream;
   }
   /* Papier ivoire */
