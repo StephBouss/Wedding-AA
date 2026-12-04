@@ -36,7 +36,7 @@ export function Congrats({ name, onClose }: { name: string; onClose: () => void 
       aria-labelledby="congrats-title"
       className="pop m-auto w-[min(calc(100vw-2rem),420px)] overflow-visible rounded-[30px] bg-transparent p-0 text-cream backdrop:bg-night/85 backdrop:backdrop-blur-sm"
     >
-      <div className="velvet relative overflow-hidden rounded-[30px] px-6 pb-7 pt-10 text-center shadow-[0_40px_80px_-30px_rgba(0,0,0,0.8)]">
+      <div className="velvet velvet-card relative overflow-hidden rounded-[30px] px-6 pb-7 pt-10 text-center shadow-[0_40px_80px_-30px_rgba(0,0,0,0.8)]">
         {/* filet or intérieur, comme sur l'invitation */}
         <span className="pointer-events-none absolute inset-[8px] rounded-[24px] border border-accent/50" aria-hidden="true" />
 
